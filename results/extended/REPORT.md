@@ -19,4 +19,6 @@ All values are means ± sample standard deviations across five paired splits. AP
 
 ![Learning curves](../../paper/figures/real_learning_curves.png)
 
+Training BCE uses query-masked graphs, while validation BCE uses the full training graph. Their gap therefore also reflects different graph context. The fixed 60-epoch budget may constrain the real-network comparison: Dir and SymWide select epoch 60 in every split.
+
 Full per-run measurements, selected epochs, internal losses and paired differences are retained in the CSV files in this directory. The study settings are fixed in `code/configs/studies.json`.

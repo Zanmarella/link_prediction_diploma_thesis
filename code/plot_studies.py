@@ -71,13 +71,32 @@ def export(root):
     save(fig,root,'sensitivity')
 
     fig,axes=plt.subplots(1,2,figsize=(10,3.8),layout='constrained')
-    for ax,key,title in zip(axes,['test_ap','direction_accuracy'],['Link existence: test AP','Orientation on non-reciprocal edges']):
+    for ax,key,title in zip(axes,['test_ap','direction_accuracy'],['Link existence: test AP','Direction accuracy (non-reciprocal edges)']):
         x=np.arange(len(real));y=[float(r[key+'_mean']) for r in real];sd=[float(r[key+'_std']) for r in real]
-        ax.bar(x,y,yerr=sd,capsize=4,color=[COLORS[r['model']] for r in real],width=.65)
+        bars=ax.bar(x,y,yerr=sd,capsize=4,color=[COLORS[r['model']] for r in real],width=.65)
+        ax.bar_label(bars,labels=[f'{v:.3f}' for v in y],padding=10,fontsize=10)
         ax.set(xticks=x,xticklabels=[r['model'] for r in real],ylim=(0,1),ylabel=title)
         ax.axhline(.5,color='0.5',ls=':',linewidth=1)
         ax.tick_params(axis='x',labelsize=9);ax.grid(axis='y',alpha=.15)
     save(fig,root,'real_results')
+
+    fig,axes=plt.subplots(1,2,figsize=(10,3.8),layout='constrained')
+    for ax,study,title,xlabel in zip(axes,['feature_noise','training_retention'],
+            ['Noisy role features','Available training structure'],
+            [r'Feature-noise SD $\sigma$','Retained share of original training dyads']):
+        for mode in models:
+            selected=[r for r in rows if r['study']==study and r['model']==mode]
+            ax.errorbar([float(r['setting']) for r in selected],
+                        [float(r['test_ap_mean']) for r in selected],
+                        yerr=[float(r['test_ap_std']) for r in selected],
+                        marker='o',capsize=3,color=COLORS[mode],label=mode)
+        ax.set(xlabel=xlabel,ylabel='Test average precision',title=title)
+        ax.set_xticks([0,1,2] if study=='feature_noise' else [.25,.5,.75,1])
+        ax.axhline(.5,color='0.5',ls=':',linewidth=1)
+        ax.grid(alpha=.2)
+    handles,labels=axes[0].get_legend_handles_labels()
+    fig.legend(handles,labels,loc='outside upper center',ncols=5,frameon=False,fontsize=10)
+    save(fig,root,'robustness_talk')
 
     # Every epoch below uses all five seeds; stop at their common horizon.
     curves=load(root,'learning_curves.csv')
@@ -105,6 +124,7 @@ def export(root):
              '![Real graph results](../../paper/figures/real_results.png)','',
              '![Sensitivity analyses](../../paper/figures/sensitivity.png)','',
              '![Learning curves](../../paper/figures/real_learning_curves.png)','',
+             'Training BCE uses query-masked graphs, while validation BCE uses the full training graph. Their gap therefore also reflects different graph context. The fixed 60-epoch budget may constrain the real-network comparison: Dir and SymWide select epoch 60 in every split.', '',
              'Full per-run measurements, selected epochs, internal losses and paired differences are retained in the CSV files in this directory. The study settings are fixed in `code/configs/studies.json`.','']
     (root/'results/extended/REPORT.md').write_text('\n'.join(report))
 

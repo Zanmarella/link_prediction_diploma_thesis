@@ -5,9 +5,9 @@
 | Author | Nikita Scheglov |
 | Advisor | Victor Kitov, PhD |
 
-## Research question
+## Abstract
 
-When does preserving edge direction during graph aggregation improve static directed link prediction? The study separates encoder directionality, decoder asymmetry and graph normalization. It includes a controlled cyclic-role generator and the real Email-Eu-core communication graph.
+When does preserving edge direction during graph aggregation improve static directed link prediction? The study separates encoder directionality, decoder asymmetry and graph normalization. It includes a controlled cyclic-role generator and the real Email-Eu-core communication graph. On the synthetic graph with strong cyclic orientation, directed aggregation improves ROC-AUC against a control with a matched parameter count. On the real graph, average precision is similar for these two models; a second directed normalization improves conditional orientation accuracy while reducing average precision. The comparison uses five seeds per setting and fixed optimization budgets.
 
 ## Findings
 
@@ -46,7 +46,7 @@ python -m pip install -r code/requirements.txt
 python code/main.py --build-pdfs
 ```
 
-The default `all` suite contains 100 original and 200 extended fits. PDF compilation requires a complete TeX Live installation with `latexmk`, or Tectonic. CPU operations use one thread. Timings vary across machines.
+The default `all` suite contains 100 original and 200 extended fits, with some reference settings repeated across grids. Each setting uses five seeds. PDF compilation requires a complete TeX Live installation with `latexmk`, or Tectonic. CPU operations use one thread. Timings vary across machines.
 
 To rebuild tables, plots and PDFs from saved measurements:
 
@@ -58,7 +58,7 @@ python code/main.py --rebuild-only --build-pdfs
 
 ## Scope
 
-This is a transductive static recovery study with one real domain and five seeds. The provided department indicators are covariates, not targets. The synthetic node attributes intentionally encode noisy role information. Neither balanced-negative AP nor conditional orientation accuracy should be interpreted as deployment performance.
+This is a transductive static recovery study with one real domain and five seeds. The real-network comparison uses a fixed 60-epoch budget; the selected checkpoints for Dir and SymWide reach that limit in every split. The provided department indicators are covariates, not targets. The synthetic node attributes intentionally encode noisy role information. Neither balanced-negative AP nor conditional orientation accuracy should be interpreted as deployment performance.
 
 ## License
 

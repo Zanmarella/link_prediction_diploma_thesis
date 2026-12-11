@@ -173,3 +173,15 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
+
+# TeX build intermediates
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.nav
+*.snm
+*.out
+*.toc
+*.synctex.gz

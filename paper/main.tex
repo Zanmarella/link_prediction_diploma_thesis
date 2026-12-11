@@ -14,14 +14,19 @@
 \raggedbottom
 \maketitle
 \begin{abstract}
-Directed link prediction requires a model to distinguish an ordered edge from its reverse.
-This study separates orientation in neighborhood aggregation from asymmetry in the edge decoder.
-We compare feature-only and graph encoders using a common ordered-pair decoder, including a symmetrized capacity control and a directed normalization that contains symmetrized aggregation as a tied-weight special case.
-The original \ExperimentRunCount\ synthetic fits vary directional structure, and \StudyRunCount\ additional fits examine feature noise, training size and a real email network over five paired seeds or splits.
-On the synthetic cyclic-role graph at maximum directional strength, directed mean aggregation achieves test area under the receiver operating characteristic curve \DirectedAUCMean, compared with \ControlAUCMean\ for the capacity control.
-The real-data comparison reports average precision and direction accuracy separately: the union-normalized directed encoder obtains \RealDirUnionAPMean\ and \RealDirUnionDirectionMean, respectively.
-The experiments show that edge recovery and orientation ranking require separate evaluation and that the usefulness of directional aggregation depends on the data, available features and normalization.
-For fair comparison, the evaluation groups both orientations into the same split and compares predicted directions only on held-out non-reciprocal edges. Balanced negative sampling and one real network limit the scope of the findings. All configurations, measurements and document-generation scripts are public.
+Preserving edge orientation in a graph encoder may help link prediction, but an asymmetric decoder can also distinguish the two directions of a vertex pair.
+We study the effect of directional aggregation while keeping the decoder architecture fixed.
+The comparison includes a symmetrized encoder with a matched parameter count and a directed normalization that recovers symmetrized aggregation when its neighbor weights are tied.
+We perform \ExperimentRunCount\ synthetic fits varying orientation strength and \StudyRunCount\ further fits varying feature noise and training size or using the Email-Eu-core network.
+Each setting uses five paired seeds or splits.
+At maximum directional strength in a cyclic-role synthetic graph, directed aggregation achieves area under the receiver operating characteristic curve (ROC-AUC) \DirectedAUCMean, compared with \ControlAUCMean\ for the capacity control.
+On the real graph, their average precision (AP) values are \RealDirAPMean\ and \RealSymWideAPMean; the paired difference is small relative to its variation across splits.
+The union-normalized encoder obtains lower average precision, \RealDirUnionAPMean, but higher direction accuracy, \RealDirUnionDirectionMean, than the control, \RealSymWideDirectionMean.
+Clean role features reduce model differences, while retaining one quarter of training dyads yields AP near 0.5.
+The results distinguish missing-edge recovery from orientation ranking.
+Evaluation groups both orientations into the same split and uses balanced sampled negatives.
+One real network and fixed optimization budgets limit generalization.
+Configurations, per-run measurements and reproduction scripts are available in the repository.
 \end{abstract}
 \textbf{Keywords:} directed graphs, graph neural networks, link prediction, aggregation, reproducibility.
 
@@ -38,9 +43,8 @@ These observations motivate a controlled comparison of aggregation mechanisms wi
 
 The research question is when directional aggregation improves static directed edge recovery.
 The working hypothesis is that its benefit depends on directional structure and on whether vertex features already reveal the relevant roles.
-The contribution is an empirical analysis with explicit normalization controls, rather than a claim of a universally superior architecture.
-We (i) retain a synthetic orientation-strength study, (ii) vary feature noise and the amount of observed training structure with fixed evaluation samples, and (iii) test a real communication graph with a separate orientation diagnostic.
-The resulting comparisons include both gains and settings without a reliable advantage.
+We test this hypothesis by varying orientation strength in a cyclic-role generator, then changing feature noise and the amount of observed training structure.
+A comparison on Email-Eu-core evaluates missing-edge recovery and orientation ranking separately.
 
 \section{Related work}
 \paragraph{Message passing.}
@@ -116,7 +120,7 @@ For fixed architecture and hyperparameters the training objective is
 \ell\bigl(y,p^{(m)}_\theta(u,v;A^{(-B)})\bigr)+\lambda\|\theta\|_2^2\right\}.
 \label{eq:objective}
 \end{equation}
-Adam approximately optimizes this non-convex objective; no global-optimum or convergence guarantee is asserted.
+Training uses Adam minibatch updates of the regularized loss. The objective is non-convex, so the fitted checkpoint need not minimize it globally.
 The checkpoint with highest validation average precision (AP) is selected.
 The test set is used only for the final measurements.
 
@@ -158,7 +162,6 @@ B_{\rm in}+B_{\rm out}=D^{-1}U.
 Thus, tying the two neighbor transformations to $W_s$ recovers~\eqref{eq:sym} exactly, including reciprocal edges and isolated vertices.
 The equality holds layer by layer and therefore for the entire encoder and common decoder.
 A numerical regression test checks this property.
-This is a normalization control for the comparison, not a claim that the original separately normalized means have the same containment property.
 If the graph is fully reciprocal, $A=A^\top$, then
 $B_{\rm in}=B_{\rm out}=\tfrac12D^{-1}A$.
 Only the effective weight $(W_{\rm in}+W_{\rm out})/2$ matters in the neighbor term, so this construction adds no directional distinction on a fully reciprocal graph.
@@ -187,7 +190,9 @@ The real-data implementation stores sparse operators for each batch; caching all
 
 \section{Experiments}
 \paragraph{Evaluation and error analysis.}
-We report test ROC-AUC and AP, and BCE at the selected checkpoint.
+We report test ROC-AUC, average precision (AP), and binary cross-entropy (BCE) at the selected checkpoint.
+ROC-AUC is the probability that a random positive example ranks above a random negative example, with ties counting as one half.
+AP sums precision at distinct score thresholds, weighted by the corresponding increases in recall.
 All AP values refer to the sampled $1:1$ positive-to-negative ratio and should not be read as precision under deployment prevalence.
 For each held-out non-reciprocal edge $u\to v$, direction accuracy compares its logit with that of the absent reverse $v\to u$, counting ties as $1/2$.
 Reciprocal positives are excluded from this diagnostic.
@@ -197,6 +202,7 @@ Tables report mean and sample SD; directed-minus-SymWide effects are also report
 
 The error-analysis plan varies directional strength, feature noise and observed training size, and examines train/validation BCE by epoch on the real graph.
 The training-size study holds validation and test pairs fixed and uses nested subsets of training dyads.
+Training BCE uses query-masked graphs, while validation BCE uses the full training graph; their gap therefore combines generalization effects with this difference in available structure.
 Epoch plots stop at the common horizon of all five seeds for each model, so every displayed mean uses all five runs.
 Error bands are sample SD, not confidence intervals.
 
@@ -218,10 +224,11 @@ $\varepsilon_v\sim\mathcal N(0,\sigma^2I_6)$; $e_c$ is the corresponding coordin
 Role indices are not supplied separately to the model, but the features intentionally contain a noisy role signal.
 
 The original grid uses $\rho\in\{0,.25,.5,.75,1\}$, $\sigma=1$ and four encoders (100 fits).
-Its key maximum-direction result is \DirectedAUCMean\ ROC-AUC for Dir versus \ControlAUCMean\ for SymWide, with paired gain $\DeltaAUCMean\pm\DeltaAUCSD$.
+Its key maximum-direction result is \DirectedAUCMean\ ROC-AUC for Dir versus \ControlAUCMean\ for SymWide, with paired gain \mbox{$\DeltaAUCMean\pm\DeltaAUCSD$}.
 Figure~\ref{fig:orientation} includes every tested strength, including settings without a gain.
 The extended synthetic grid adds DirUnion and uses either $\sigma\in\{0,1,2\}$ or retention of $\{.25,.5,.75,1\}$ of the original training dyads, always at $\rho=1$.
 The latter corresponds to approximately 20--80\% of all dyads available for training while preserving the original 10\% validation and 10\% test groups.
+Some reference settings recur across grids; repeated fits at the same seed and configuration are not independent replications.
 \begin{figure}[H]
 \centering\includegraphics[width=.92\textwidth]{figures/orientation_effect.pdf}
 \caption{Original synthetic orientation-strength study. Markers show test means and error bars show sample SD over five graph seeds. The absence of a consistent gain at weak directional structure limits the hypothesis.}
@@ -250,7 +257,7 @@ Table~\ref{tab:real} reports the five real graph splits, and Figure~\ref{fig:rea
 \input{extended_table}
 \begin{figure}[H]
 \centering\includegraphics[width=\textwidth]{figures/real_results.pdf}
-\caption{Email-Eu-core. AP concerns balanced sampled edge recovery; direction accuracy concerns held-out non-reciprocal edges versus their reverses. These metrics answer different questions. Error bars show sample SD across five paired splits.}
+\caption{Email-Eu-core. AP compares positive edges with an equally sized sample of absent ordered pairs. Direction accuracy compares each held-out non-reciprocal edge with its absent reverse. Error bars show sample SD across five paired splits.}
 \label{fig:real}
 \end{figure}
 \begin{figure}[H]
@@ -262,16 +269,18 @@ Table~\ref{tab:real} reports the five real graph splits, and Figure~\ref{fig:rea
 \section{Discussion}
 \input{discussion}
 
+\clearpage
 \section{Conclusion}
-The study compares directional and symmetrized aggregation under a common asymmetric decoder and explicit capacity and normalization controls.
-Synthetic cyclic-role data demonstrate a directional benefit when role information in edge orientation is strong, with weaker settings retained in the report.
-The real-network comparison and separate orientation diagnostic qualify the scope of this finding.
-The union-normalized construction supplies an exact tied-weight connection to the symmetrized encoder, avoiding a false equivalence for independently normalized incoming and outgoing means.
-Further work should examine additional directed domains, realistic negative prevalence, hyperparameter sensitivity and temporal prediction.
+Directional mean aggregation improves recovery on the cyclic-role synthetic graph when orientation strongly identifies the generating roles: ROC-AUC rises from \ControlAUCMean\ for the capacity control to \DirectedAUCMean.
+This advantage weakens when orientation is less informative or the available features already identify the roles.
+On Email-Eu-core, Dir and the capacity control have similar mean AP, whereas the largest mean orientation accuracy belongs to DirUnion, which has lower AP.
+Thus the tested aggregators rank differently under missing-edge recovery and conditional orientation evaluation.
+The tied-weight identity for DirUnion establishes a precise connection to symmetrized aggregation, while the experiments remain comparisons under fixed training budgets.
+Testing further directed networks and tuning regularization separately for each encoder are necessary before drawing broader conclusions.
 
 \paragraph{Code and data availability.}
 The public repository is \url{https://github.com/Zanmarella/link_prediction_diploma_thesis}.
-The command \texttt{python code/main.py --build-pdfs} regenerates both experiment suites, tables, figures, the article and presentations.
+The command \texttt{python code/main.py -{}-build-pdfs} regenerates both experiment suites, tables, figures, the article and presentations.
 Separate plotting and reporting modules read saved measurements without training.
 Configurations, raw per-run CSV files and source hashes are retained; the original compressed email data include source URLs and checksums.
 The dataset source is \url{https://snap.stanford.edu/data/email-Eu-core.html}.

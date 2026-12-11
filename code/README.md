@@ -16,7 +16,7 @@ python code/main.py
 
 The command runs both the original and extended suites, saves numerical results and builds figures and tables. Configurations are [configs/baseline.json](configs/baseline.json) and [configs/studies.json](configs/studies.json). Runs use deterministic CPU operations with one thread. Execution times and platform metadata can differ across machines.
 
-To include compilation of the article and one-slide PDF (requires a complete TeX Live installation with Beamer and `latexmk`, or Tectonic):
+To include compilation of the article, one-slide talk and mini-presentation (requires a complete TeX Live installation with Beamer and `latexmk`, or Tectonic):
 
 ```bash
 python code/main.py --build-pdfs
@@ -65,7 +65,7 @@ All models use two ReLU encoder layers, a 32-dimensional embedding and the same 
 
 Training uses Adam with learning rate 0.01, mean binary cross-entropy and λ = 10⁻⁴ times the sum of squared parameters. Batches of up to 512 pairs are fixed within each run. The maximum is 120 epochs, with early stopping after 25 epochs without improvement in validation average precision. The checkpoint with the highest validation average precision is evaluated on test pairs. No hyperparameter search was performed.
 
-The encoder designs follow [GraphSAGE](https://arxiv.org/abs/1706.02216) and [Dir-GNN](https://proceedings.mlr.press/v231/rossi24a.html). This is a minimal implementation for a controlled synthetic experiment.
+The encoder designs follow [GraphSAGE](https://arxiv.org/abs/1706.02216) and [Dir-GNN](https://proceedings.mlr.press/v231/rossi24a.html). The comparison uses mean aggregation and a common decoder to isolate changes in the encoder.
 
 ## Outputs
 
@@ -90,7 +90,7 @@ The real graph uses the 42 supplied department indicators as one-hot attributes.
 
 Direction accuracy ranks each held-out non-reciprocal edge against its reversed absent edge, counting ties as 0.5. This is separate from ROC-AUC/AP on balanced sampled positives and negatives. Training and validation BCE and selected epochs are also saved.
 
-Extended numerical outputs are in `results/extended/`. The plotting module `plot_studies.py` produces the corresponding figures, report, real-data table and numerical macros. Every displayed mean uses five seeds; optimization curves stop at each model's common five-seed horizon. Figures can be rebuilt with `python code/plot_studies.py`.
+Extended numerical outputs are in `results/extended/`. The plotting module `plot_studies.py` produces the corresponding figures, report, real-data table and numerical macros. Every displayed mean uses five seeds; optimization curves stop at each model's common five-seed horizon. Training BCE uses query-masked graphs, whereas validation BCE uses the full training graph, so their gap also reflects the difference in graph context. Figures can be rebuilt with `python code/plot_studies.py`.
 
 To regenerate all saved-result plots, tables, article and presentation without training:
 
@@ -99,3 +99,5 @@ python code/main.py --rebuild-only --build-pdfs
 ```
 
 The PDF build selects a complete pdflatex/latexmk installation if available, otherwise Tectonic. Tectonic may download its TeX resources on the first run. `slides/main.pdf` is the original one-slide talk; `slides/middle.pdf` is the seven-slide mini-presentation.
+
+The original and extended grids repeat some reference settings. Fits with the same seed and configuration are not independent replications. The 300 recorded fits represent five seeds per setting.
