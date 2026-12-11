@@ -74,3 +74,4 @@ def save_graph(data, path):
         arrays[name + "_pairs"] = pairs
         arrays[name + "_labels"] = labels
     np.savez_compressed(path, **arrays)
+

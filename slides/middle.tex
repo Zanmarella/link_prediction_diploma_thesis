@@ -1,0 +1,113 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,graphicx,amsmath,amssymb,booktabs}
+\usecolortheme{beaver}
+\usefonttheme[onlymath]{serif}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamersize{text margin left=.55cm,text margin right=.55cm}
+\input{../paper/experiment_numbers}
+\input{../paper/extended_numbers}
+\title{Edge orientation in graph neural networks for link prediction}
+\subtitle{Controlled synthetic experiments and a real communication graph}
+\author{Nikita Scheglov\\[.15cm]\small Advisor: Victor Kitov, PhD}
+\date{11 December 2026}
+\begin{document}
+\begin{frame}[plain]
+\maketitle
+\end{frame}
+
+\begin{frame}{What does preserving direction change?}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\textbf{Symmetrized encoder}
+\[
+h'_v=\operatorname{ReLU}(W_0h_v+W_s m_\cup+b)
+\]
+\small $m_\cup$: mean over all adjacent vertices.
+\end{column}
+\begin{column}{.49\textwidth}
+\textbf{Directed encoder}
+\[
+h'_v=\operatorname{ReLU}(W_0h_v+W_i m_i+W_o m_o+b)
+\]
+\small $m_i,m_o$: incoming and outgoing aggregates.
+\end{column}
+\end{columns}
+\vspace{.35cm}
+\[
+p(u,v)=\sigma\bigl(g([h_u\Vert h_v])\bigr)
+\]
+\small Every encoder uses the same decoder architecture. Ordered inputs allow different scores for $u\to v$ and $v\to u$.
+\vfill
+\footnotesize GraphSAGE (Hamilton et al., 2017), Dir-GNN (Rossi et al., 2024).\par
+\footnotesize Test links and their reverse orientations remain outside the training graph.
+\end{frame}
+
+\begin{frame}{A normalization control with an exact special case}
+\small Let $A_{uv}=1$ denote $u\to v$, $R=A\odot A^\top$, and $U=\mathbf1\{A+A^\top>0\}$.
+\[
+D=\operatorname{diag}(\max(1,U\mathbf1)),\quad
+B_i=D^{-1}(A^\top-R/2),\quad B_o=D^{-1}(A-R/2).
+\]
+\[
+B_i+B_o=D^{-1}U
+\]
+\normalsize Tying $W_i=W_o=W_s$ in DirUnion recovers symmetrized aggregation exactly.
+\vspace{.3cm}
+\small Independently normalized incoming and outgoing means do not generally have this property. The experiments retain both versions and a symmetrized capacity control.
+\vfill
+\footnotesize Regression tests include reciprocal edges and isolated vertices.
+\end{frame}
+
+\begin{frame}{Direction helps in the cyclic-role synthetic graph}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.64\textwidth}
+\centering\includegraphics[height=4.65cm,width=\linewidth,keepaspectratio]{../paper/figures/one_slide_chart.pdf}
+\end{column}
+\begin{column}{.33\textwidth}
+\footnotesize $180$ vertices, three roles.
+\[
+0\to1\to2\to0
+\]
+\footnotesize $\rho=0$: random orientation.\par\medskip
+$\rho=1$: between-role edges follow the cycle.\par\medskip
+Same skeleton and features across $\rho$.\par\medskip
+At $\rho=1$: ROC-AUC\par
+\normalsize\textbf{\DirectedAUCMean\ vs \ControlAUCMean}
+\end{column}
+\end{columns}
+\vspace{.15cm}
+\footnotesize Error bars: sample SD over five seeds. The result concerns this specified generating family.
+\end{frame}
+
+\begin{frame}{Feature quality and training structure affect the gain}
+\centering\includegraphics[width=\linewidth,height=5.1cm,keepaspectratio]{../paper/figures/sensitivity.pdf}\par
+\small Clean role features reduce the distinction between encoders. With few observed training dyads, additional directional channels do not ensure better generalization.
+\end{frame}
+
+\begin{frame}{Email-Eu-core separates edge recovery from orientation}
+\footnotesize \RealNodes\ vertices, \RealEdges\ loop-free edges, \RealDepartments\ department attributes. Five paired dyad splits.
+\par\medskip
+\centering\includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{../paper/figures/real_results.pdf}\par
+\small A model can rank edge direction better while obtaining lower AP on edge existence.
+\par\medskip
+\footnotesize Source: Stanford SNAP, email-Eu-core. AP uses balanced sampled pairs. Direction accuracy excludes reciprocal positives.
+\end{frame}
+
+\begin{frame}{The benefit depends on the prediction task}
+\begin{itemize}
+\item Strong orientation structure helps on the synthetic role graph.
+\item On the real graph, DirUnion versus SymWide gives paired changes of
+$\RealDeltaDirUnionAP$ in AP and $\RealDeltaDirUnionDirection$ in direction accuracy.
+\item Decoder asymmetry, normalization and encoder directionality need separate controls.
+\end{itemize}
+\vspace{.25cm}
+\small One real domain and five splits limit generalization. Uniform negative sampling does not represent deployment prevalence.
+\vfill
+\footnotesize Code, data, raw measurements and configurations:\par
+\url{https://github.com/Zanmarella/link_prediction_diploma_thesis}\par
+\texttt{python code/main.py --build-pdfs}
+\end{frame}
+\end{document}

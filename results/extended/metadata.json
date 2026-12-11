@@ -1,0 +1,103 @@
+{
+  "baseline_config": {
+    "n_nodes": 180,
+    "edge_probability": 0.15,
+    "feature_noise": 1.0,
+    "feature_dim": 6,
+    "rho_values": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "split_fractions": [
+      0.8,
+      0.1,
+      0.1
+    ],
+    "hidden_dim": 32,
+    "embedding_dim": 32,
+    "decoder_hidden_dim": 32,
+    "models": [
+      "MLP",
+      "Sym",
+      "Dir",
+      "SymWide"
+    ],
+    "learning_rate": 0.01,
+    "l2_lambda": 0.0001,
+    "batch_size": 512,
+    "max_epochs": 120,
+    "patience": 25,
+    "threads": 1
+  },
+  "study_config": {
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "models": [
+      "MLP",
+      "Sym",
+      "Dir",
+      "SymWide",
+      "DirUnion"
+    ],
+    "feature_noise_values": [
+      0.0,
+      1.0,
+      2.0
+    ],
+    "training_retention_values": [
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "synthetic_rho": 1.0,
+    "real_max_epochs": 60,
+    "real_patience": 12,
+    "real_batch_size": 2048,
+    "real_learning_rate": 0.005
+  },
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "numpy": "2.3.5",
+  "torch": "2.14.1+cpu",
+  "sklearn": "1.8.0",
+  "source_sha256_at_execution": {
+    "data.py": "d7cba01991ac50c17cbeb9866cb04d224b9f0955e36333e5d3d18c0f8016e934",
+    "experiment.py": "1fa7898b97ca0245586cb505df998292e81a51e989421818c8081a7d27defb93",
+    "main.py": "785119d2447f517c284f2b4bce58c3e508afc4f6ded1d2f9ee3696e3a48102c5",
+    "models.py": "5222e537ad89f136db3485296355cc7445770ae37c5a55ace722877459e9fd4a",
+    "plot_results.py": "9a40cf49824d179429369ea5153bedcca03e64785b51e199dd53dc07934827f2",
+    "plot_studies.py": "ab14d05a3ee505914ef26477b47da78f80374a48273f22363c29b06fcce132e3",
+    "reporting.py": "51d5c0ccedb7ba28b8e74001fb8971fbcb0c391df83633f72121f368e3dbac52",
+    "run_studies.py": "76f14f9f8a5850d7bd212a067f40032e658fedf6e7750b25dce154e5e417bc02",
+    "study_data.py": "8537aa712d301b1cd4e167dcb6c3549e7c0a1be61f7d830c57d3619f05b7ac9e"
+  },
+  "training_source_sha256": {
+    "data.py": "d7cba01991ac50c17cbeb9866cb04d224b9f0955e36333e5d3d18c0f8016e934",
+    "models.py": "5222e537ad89f136db3485296355cc7445770ae37c5a55ace722877459e9fd4a",
+    "experiment.py": "1fa7898b97ca0245586cb505df998292e81a51e989421818c8081a7d27defb93",
+    "study_data.py": "8537aa712d301b1cd4e167dcb6c3549e7c0a1be61f7d830c57d3619f05b7ac9e",
+    "run_studies.py": "76f14f9f8a5850d7bd212a067f40032e658fedf6e7750b25dce154e5e417bc02"
+  },
+  "render_source_sha256": {
+    "main.py": "a6ca005d62dd225a56134b402f95f07ab386a9ea85a2357a6d4be9e321e056ad",
+    "reporting.py": "51d5c0ccedb7ba28b8e74001fb8971fbcb0c391df83633f72121f368e3dbac52",
+    "plot_results.py": "9a40cf49824d179429369ea5153bedcca03e64785b51e199dd53dc07934827f2",
+    "plot_studies.py": "ab14d05a3ee505914ef26477b47da78f80374a48273f22363c29b06fcce132e3"
+  }
+}

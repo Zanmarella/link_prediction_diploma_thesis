@@ -32,3 +32,4 @@ Per-run training and evaluation timings on CPU with one thread are recorded in `
 ![Training and validation loss for seed 0](../paper/figures/loss_curves.png)
 
 All per-run measurements, including weaker directional settings, are retained in `runs.csv`. Error bars show sample standard deviations over five runs.
+

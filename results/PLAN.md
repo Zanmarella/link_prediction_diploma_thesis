@@ -27,3 +27,4 @@ Measure the effect of separate incoming and outgoing mean aggregation on directe
 | `paper/figures/loss_curves.pdf` | Loss curves for seed 0 at maximum orientation strength |
 
 The initial experiment addresses a synthetic static graph. Testing an open real-world graph and additional negative-sampling schemes remains subsequent work.
+

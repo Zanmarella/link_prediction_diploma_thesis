@@ -1,0 +1,13 @@
+{
+  "source": "https://snap.stanford.edu/data/email-Eu-core.html",
+  "sha256": {
+    "email-Eu-core.txt.gz": "4b47acdb80197b085fe63c819c357ae488131ee904ed93d1b219a68b0f9e245f",
+    "email-Eu-core-department-labels.txt.gz": "e5abe5b4581a480032a63adcf2576c161785f45692642c6ebb0b1276f0f33669"
+  },
+  "nodes": 1005,
+  "raw_edges": 25571,
+  "edges_without_self_loops": 24929,
+  "removed_self_loops": 642,
+  "departments": 42,
+  "reciprocal_edge_fraction": 0.711219847202301
+}

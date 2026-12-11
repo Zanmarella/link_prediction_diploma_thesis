@@ -8,12 +8,20 @@ def row_mean(matrix):
     return matrix / matrix.sum(1, keepdim=True).clamp_min(1)
 
 
-def operators(adjacency, mode):
+def operators(adjacency, mode, sparse=False):
     if mode == "Dir":
-        return [row_mean(adjacency.T), row_mean(adjacency)]
-    if mode in ("Sym", "SymWide"):
-        return [row_mean(((adjacency + adjacency.T) > 0).to(adjacency.dtype))]
-    return []
+        result = [row_mean(adjacency.T), row_mean(adjacency)]
+    elif mode == "DirUnion":
+        reciprocal = adjacency * adjacency.T
+        union = ((adjacency + adjacency.T) > 0).to(adjacency.dtype)
+        denominator = union.sum(1, keepdim=True).clamp_min(1)
+        result = [(adjacency.T - .5 * reciprocal) / denominator,
+                  (adjacency - .5 * reciprocal) / denominator]
+    elif mode in ("Sym", "SymWide"):
+        result = [row_mean(((adjacency + adjacency.T) > 0).to(adjacency.dtype))]
+    else:
+        result = []
+    return [a.to_sparse().coalesce() for a in result] if sparse else result
 
 
 class MeanLayer(nn.Module):
@@ -34,7 +42,7 @@ class LinkPredictor(nn.Module):
     def __init__(self, config, mode, hidden_dim=None):
         super().__init__()
         self.mode = mode
-        branches = 2 if mode == "Dir" else 0 if mode == "MLP" else 1
+        branches = 2 if mode in ("Dir", "DirUnion") else 0 if mode == "MLP" else 1
         hidden = config["hidden_dim"] if hidden_dim is None else hidden_dim
         emb = config["embedding_dim"]
         self.layers = nn.ModuleList([
@@ -61,3 +69,4 @@ def matched_width(config):
     d, h, e = config["feature_dim"], config["hidden_dim"], config["embedding_dim"]
     target_encoder = (3 * d + 1) * h + (3 * h + 1) * e
     return max(1, round((target_encoder - e) / (2 * d + 1 + 2 * e)))
+

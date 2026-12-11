@@ -1,0 +1,17 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Email-Eu-core: mean and sample SD over five paired splits. Direction accuracy uses only held-out non-reciprocal edges.}
+\label{tab:real}
+\begin{tabular}{lrrrr}
+\toprule
+Model & Parameters & ROC-AUC & AP & Direction accuracy \\
+\midrule
+MLP & 4545 & $0.842 \pm 0.008$ & $0.833 \pm 0.007$ & $0.589 \pm 0.028$ \\
+Sym & 6913 & $0.938 \pm 0.005$ & $0.928 \pm 0.006$ & $0.668 \pm 0.026$ \\
+Dir & 9281 & $0.942 \pm 0.006$ & $0.932 \pm 0.010$ & $0.702 \pm 0.008$ \\
+SymWide & 9297 & $0.941 \pm 0.013$ & $0.931 \pm 0.015$ & $0.661 \pm 0.026$ \\
+DirUnion & 9281 & $0.924 \pm 0.029$ & $0.912 \pm 0.030$ & $0.782 \pm 0.035$ \\
+\bottomrule
+\end{tabular}
+\end{table}

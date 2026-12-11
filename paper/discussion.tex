@@ -1,0 +1,26 @@
+The original synthetic result supports the directional hypothesis under strong cyclic structure, but it does not establish a general advantage.
+When role features are clean, the feature-only model already achieves mean AP 0.674, compared with 0.694 for DirUnion; at noise SD 1 the corresponding means are 0.575 and 0.640.
+At noise SD 2, Dir retains mean AP 0.585 whereas DirUnion reaches 0.534.
+Thus normalization is a material part of the model, not an interchangeable implementation detail.
+With only one quarter of the original training dyads retained, the tested models remain close to chance on balanced edge recovery.
+The learning curves show that adding directional channels does not remove a shortage of observed structure.
+
+On Email-Eu-core, Dir and SymWide obtain AP \RealDirAPMean\ and \RealSymWideAPMean, with paired change
+$\RealDeltaDirAP\pm\RealDeltaDirAPSD$.
+This small difference relative to its split variability does not support a reliable AP advantage under the fixed settings.
+DirUnion obtains lower mean AP, \RealDirUnionAPMean, but higher direction accuracy, \RealDirUnionDirectionMean, than SymWide, \RealSymWideDirectionMean.
+Its paired direction-accuracy change is $\RealDeltaDirUnionDirection\pm\RealDeltaDirUnionDirectionSD$.
+This is the main real-data distinction: recovering an edge against a random non-edge and ranking the two orientations of a non-reciprocal pair reward different information.
+Neither a high AP nor decoder asymmetry alone resolves this distinction.
+
+Weight tying establishes containment of representable functions only.
+It does not guarantee that Adam finds the best member of that class under a finite budget.
+Moreover, duplicating a neighbor weight matrix changes its contribution to the unadjusted $L_2$ penalty.
+Function-class containment therefore does not imply dominance of the fitted, regularized predictor.
+The split variability of DirUnion on the real graph also warrants further optimization and regularization studies before attributing every difference to representational capacity.
+
+The main limitations are the deliberately role-informative synthetic features, one real network with department covariates, only five split/initialization seeds, and a single fixed optimization configuration per domain.
+The substantial reciprocity of the email network may reduce the information discarded by symmetrization, but this experiment does not isolate reciprocity as a causal factor.
+Uniform balanced negatives make the absolute AP values protocol-specific.
+The orientation diagnostic evaluates known non-reciprocal positive dyads rather than end-to-end discovery among all vertex pairs.
+Additional domains, harder negatives and independently tuned regularization are needed to determine how broadly these effects persist.

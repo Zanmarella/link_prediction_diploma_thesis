@@ -3,64 +3,44 @@
 \usepackage[preprint]{neurips_2025}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{hyperref}
-\usepackage{url}
-\usepackage{booktabs}
-\usepackage{float}
-\usepackage{graphicx}
-\usepackage{microtype}
-\usepackage{amsmath,amssymb}
+\usepackage{hyperref,url,booktabs,float,graphicx,microtype,amsmath,amssymb}
 \hypersetup{hidelinks}
 \urlstyle{same}
 \input{experiment_numbers}
+\input{extended_numbers}
 \title{A Study of Edge Orientation in Graph Neural Networks for Link Prediction}
 \author{Nikita Scheglov\\Advisor: Victor Kitov, PhD}
 \begin{document}
+\raggedbottom
 \maketitle
 \begin{abstract}
-This study examines how retaining edge orientation during message passing affects directed link prediction with graph neural networks. We compare a feature-only multilayer perceptron, a symmetrized mean-aggregation encoder and an encoder with separate incoming and outgoing aggregation, using the same order-sensitive decoder architecture and a further symmetrized control with a matched parameter budget. The synthetic experiment uses \ExperimentN\ vertices with three latent roles and noisy role-related features, while varying directional structure over five levels and retaining the same undirected skeleton and features within each of \ExperimentSeedCount\ random seeds. Unordered vertex pairs are separated into training, validation and test groups, and both orientations of each training query are masked before message passing to prevent direct edge information from entering its prediction. Across \ExperimentRunCount\ model runs, checkpoints are selected by validation average precision and evaluated using test ROC-AUC and average precision under a fixed one-to-one negative sampling ratio. At maximum directional strength, the directed encoder achieves ROC-AUC \DirectedAUCMean\ compared with \ControlAUCMean\ for the capacity control, with a paired mean difference of \DeltaAUCMean\ across seeds. The advantage is absent at weak directional structure, indicating that orientation-aware aggregation is useful under specific properties of this generating family rather than uniformly beneficial, and motivating subsequent evaluation on real directed networks.
+Directed link prediction requires a model to distinguish an ordered edge from its reverse.
+This study separates orientation in neighborhood aggregation from asymmetry in the edge decoder.
+We compare feature-only and graph encoders using a common ordered-pair decoder, including a symmetrized capacity control and a directed normalization that contains symmetrized aggregation as a tied-weight special case.
+The original \ExperimentRunCount\ synthetic fits vary directional structure, and \StudyRunCount\ additional fits examine feature noise, training size and a real email network over five paired seeds or splits.
+On the synthetic cyclic-role graph at maximum directional strength, directed mean aggregation achieves test area under the receiver operating characteristic curve \DirectedAUCMean, compared with \ControlAUCMean\ for the capacity control.
+The real-data comparison reports average precision and direction accuracy separately: the union-normalized directed encoder obtains \RealDirUnionAPMean\ and \RealDirUnionDirectionMean, respectively.
+The experiments show that edge recovery and orientation ranking require separate evaluation and that the usefulness of directional aggregation depends on the data, available features and normalization.
+For fair comparison, the evaluation groups both orientations into the same split and compares predicted directions only on held-out non-reciprocal edges. Balanced negative sampling and one real network limit the scope of the findings. All configurations, measurements and document-generation scripts are public.
 \end{abstract}
-\textbf{Keywords:} directed graphs, graph neural networks, link prediction, edge orientation.
+\textbf{Keywords:} directed graphs, graph neural networks, link prediction, aggregation, reproducibility.
 
 \section{Introduction}
-Directed graphs describe relations in which exchanging the source and target changes the meaning of an edge, as in citation and hyperlink networks.
-Link prediction on such graphs requires estimating the existence of an ordered edge rather than merely deciding whether two vertices are connected.
-The objective of this study is to assess how retaining edge orientation during neighborhood aggregation affects this prediction task.
+Directed relations occur in citation, communication and hyperlink networks.
+Predicting a missing ordered edge requires learning whether $u\to v$ exists, while distinguishing its direction from $v\to u$.
+An undirected representation can still support asymmetric predictions if the decoder receives its arguments in order.
+Consequently, a gain in link-prediction quality cannot automatically be attributed to preserving direction in message passing.
 
-GraphSAGE provides a simple inductive aggregation mechanism~\cite{sage}, while Dir-GNN explicitly separates incoming and outgoing neighborhoods~\cite{dirgnn}.
-Spectral approaches such as MagNet encode direction through complex-valued operators~\cite{magnet}.
-For link prediction, gravity-inspired and directed graph autoencoders additionally introduce asymmetric scoring functions~\cite{gravity,digae}.
-These studies establish relevant encoder and decoder designs, but the contribution of each component must be distinguished in a comparison.
+GraphSAGE supplies a simple inductive mean aggregator~\cite{sage}, and Dir-GNN separates incoming and outgoing neighborhoods~\cite{dirgnn}.
+Gravity-inspired and directed graph autoencoders address asymmetry in decoding~\cite{gravity,digae}.
+Evaluation protocols also influence reported gains through data splitting and negative sampling~\cite{heart}.
+These observations motivate a controlled comparison of aggregation mechanisms with a fixed decoder architecture and paired samples.
 
-An asymmetric decoder can assign different scores to reversed pairs even when its input embeddings were obtained from a symmetrized graph.
-Conversely, a symmetric inner-product decoder cannot express this distinction solely because its encoder preserves orientation~\cite{vgae,complex}.
-Moreover, reported prediction quality depends on data splits, negative sampling and baseline tuning~\cite{heart}.
-The present study therefore focuses on an encoder comparison with a common order-sensitive decoder and a shared evaluation protocol.
-
-The working hypothesis is that separate incoming and outgoing aggregation improves link prediction when direction carries information about vertex roles.
-The study compares a feature-only model, a symmetrized mean-aggregation encoder and a directed encoder, and examine how their quality changes as directional structure varies.
-The contribution sought is a controlled characterization of this dependence; the study does not propose a new message-passing architecture.
-
-The first experiment uses synthetic static graphs with fixed size and expected density and adjustable directional structure.
-The compared models receive identical vertex features, data splits and sampled negative pairs for each random seed.
-ROC-AUC and average precision measure prediction quality, with validation used for model selection and the test set reserved for final evaluation.
-This experiment is intended to identify the conditions under which preserving orientation is useful before extending the comparison to an open real-world graph.
-
-\begin{table}[H]
-\centering
-\small
-\caption{Reference approaches and their role in the comparison.}
-\label{tab:alternatives}
-\begin{tabular}{p{0.22\textwidth}p{0.33\textwidth}p{0.35\textwidth}}
-\toprule
-Approach & Strength & Limitation for this comparison \\
-\midrule
-GraphSAGE~\cite{sage} & Simple inductive neighborhood aggregation & Symmetrization discards the orientation of messages. \\
-Dir-GNN~\cite{dirgnn} & Separates incoming and outgoing neighborhoods & Its classification results do not establish link-prediction gains. \\
-Gravity-inspired autoencoder~\cite{gravity} & Scores ordered pairs asymmetrically & Changing the decoder does not isolate the effect of the encoder. \\
-\bottomrule
-\end{tabular}
-\end{table}
+The research question is when directional aggregation improves static directed edge recovery.
+The working hypothesis is that its benefit depends on directional structure and on whether vertex features already reveal the relevant roles.
+The contribution is an empirical analysis with explicit normalization controls, rather than a claim of a universally superior architecture.
+We (i) retain a synthetic orientation-strength study, (ii) vary feature noise and the amount of observed training structure with fixed evaluation samples, and (iii) test a real communication graph with a separate orientation diagnostic.
+The resulting comparisons include both gains and settings without a reliable advantage.
 
 \section{Related work}
 \paragraph{Message passing.}
@@ -97,215 +77,206 @@ OGB supplies task-specific splits and evaluation protocols~\cite{ogb}, and HeaRT
 Dynamic link-prediction protocols and TGB benchmarks further demonstrate the importance of matching evaluation to the prediction task~\cite{dynamic_eval,tgb,tgb2}.
 The initial study therefore considers static directed edge recovery with shared splits and negative examples; temporal and multi-relational prediction are separate extensions.
 
-\paragraph{Scope of the comparison.}
-The study focuses on a controlled comparison of directional neighborhood aggregation.
-A common order-sensitive decoder is used with feature-only, symmetrized and directed encoders.
-The synthetic experiment varies directional structure while keeping graph size and expected density fixed, with prediction quality summarized across random seeds.
-This design separates the contribution of the encoder from decoder asymmetry and evaluation choices.
 
-\section{Directed edge recovery}
-\label{sec:problem}
-Given a partially observed directed graph and vertex features, the task is to predict whether an ordered pair of distinct vertices forms an edge.
-The initial setting is transductive: all vertices are available during training, but validation and test edges are withheld.
-Graphs are static, unweighted and contain a single edge type; self-loops are excluded from the prediction task.
+\section{Problem statement}
+Let $G=(V,E)$ be a static, unweighted directed graph, $|V|=n$, and $X\in\mathbb R^{n\times d}$ its observed vertex attributes.
+Self-loops are excluded from prediction.
+For ordered pairs $u\ne v$, the target is $y_{uv}=\mathbf1\{(u,v)\in E\}$.
+Reciprocal edges may exist, and $y_{uv}$ need not equal $y_{vu}$.
+The setting is transductive: all vertices and their attributes are available during training, while validation and test edges are withheld.
 
-\subsection{Data and notation}
-Let $V=\{1,\ldots,n\}$ and let $\mathcal U=\{(u,v)\in V^2:u\ne v\}$ be the candidate ordered pairs.
-The full synthetic graph is $G=(V,E)$, where $E\subseteq\mathcal U$, and $X\in\mathbb R^{n\times d}$ contains vertex features.
-The target is $y_{uv}=\mathbf 1\{(u,v)\in E\}$.
-In particular, $y_{uv}$ and $y_{vu}$ need not coincide; a reversed edge is not automatically a negative example.
-For synthetic graphs, absent pairs have known labels under the specified generator.
-
-\begin{table}[H]
-\centering
-\small
-\caption{Notation used in the problem statement.}
-\label{tab:notation}
-\begin{tabular}{ll}
-\toprule
-Symbol & Meaning \\
-\midrule
-$G=(V,E)$ & Full synthetic directed graph \\
-$X,\ x_v$ & Feature matrix and feature vector of vertex $v$ \\
-$\rho\in[0,1]$ & Strength of directional structure in the graph generator \\
-$E_{\mathrm{tr}},E_{\mathrm{va}},E_{\mathrm{te}}$ & Training, validation and test positive edges \\
-$N_{\mathrm{tr}},N_{\mathrm{va}},N_{\mathrm{te}}$ & Corresponding sampled negative ordered pairs \\
-$A_{\mathrm{tr}}$ & Adjacency matrix of the training graph \\
-$H,\ h_v$ & Embedding matrix and embedding of vertex $v$ \\
-$\theta=(\phi,\psi)$ & Encoder and decoder parameters \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Synthetic instances are sampled from a family $P_\rho$ that varies directional structure while keeping $n$ and the undirected skeleton fixed across $\rho$.
-The generating distribution is specified in Section~\ref{sec:experiment}.
-The initial comparison assumes that these roles influence connectivity and that vertex features provide noisy information about them.
-For each $\rho$, graph instances, splits and initialization seeds are recorded.
-Conclusions from this setting are restricted to the specified generating family.
-
-\subsection{Training graph and labeled pairs}
-Unordered vertex pairs $\{u,v\}$ are randomly partitioned into training, validation and test groups with proportions $0.8$, $0.1$ and $0.1$.
+\paragraph{Splits and negatives.}
+Unordered vertex pairs are randomly assigned to training, validation and test groups in proportions $0.8/0.1/0.1$.
 Both orientations of a pair belong to the same group.
-Positive sets $E_s$ contain the edges in group $s\in\{\mathrm{tr},\mathrm{va},\mathrm{te}\}$.
-Negative sets $N_s$ are sampled uniformly without replacement from absent ordered pairs in that group, with $|N_s|=|E_s|$.
-Thus positive and negative examples are disjoint across splits and reciprocal positive edges cannot occur in different splits.
-Each labeled sample is
+Within each group, all present edges form the positive sample and an equally sized sample of absent ordered pairs is drawn uniformly without replacement.
+The labeled samples are $\mathcal D_{\rm tr},\mathcal D_{\rm va},\mathcal D_{\rm te}$.
+Absence is treated as a negative label in this static benchmark, not as evidence that a future interaction is impossible.
+
+The encoder uses only the training adjacency $A$, where $A_{uv}=1$ denotes $u\to v$.
+During training, both orientations of every pair in the current labeled batch are removed from $A$, including a reverse edge of a negative query.
+Validation and test use the fixed training adjacency.
+This grouped-dyad protocol prevents the reverse orientation of a held-out pair from entering the training graph.
+
+\paragraph{Prediction and fitting.}
+Encoder $f^{(m)}_\phi$ produces embeddings $H=f^{(m)}_\phi(X,A)$.
+Every model uses the same decoder architecture
 \begin{equation}
-\mathcal D_s=\{(u,v,1):(u,v)\in E_s\}
-\cup\{(u,v,0):(u,v)\in N_s\}.
+ p^{(m)}_\theta(u,v;A)=\sigma\bigl(g_\psi([h_u\Vert h_v])\bigr),\qquad
+ \sigma(z)=(1+e^{-z})^{-1},\quad\theta=(\phi,\psi).
 \end{equation}
-The message-passing adjacency satisfies $(A_{\mathrm{tr}})_{uv}=\mathbf 1\{(u,v)\in E_{\mathrm{tr}}\}$.
-Validation and test labels are never supplied to the encoder, including through symmetrization or feature construction.
-For each training batch, both orientations of every query pair are removed from the message-passing graph before computing the loss, including reverse edges of negative queries.
-At validation and test time the encoder uses the fixed training graph only.
+Decoder parameters are fitted separately for each model.
+Ordered concatenation permits asymmetric predictions, whereas a scalar product $h_u^\top h_v$ would be symmetric regardless of the encoder.
 
-\subsection{Model class}
-For $m\in\mathcal M=\{\mathrm{MLP},\mathrm{Sym},\mathrm{Dir}\}$ and an adjacency matrix $A$, the encoder produces
-$H=f^{(m)}_\phi(X,A)\in\mathbb R^{n\times h}$.
-The neighborhoods below refer to $A_{\mathrm{tr}}$; for a masked adjacency they are formed from the remaining edges.
-The feature-only model processes each $x_v$ independently.
-The symmetrized encoder aggregates over
-$\mathcal N_{\mathrm{sym}}(v)=\{u:(u,v)\in E_{\mathrm{tr}}\text{ or }(v,u)\in E_{\mathrm{tr}}\}$.
-The directed encoder aggregates incoming and outgoing neighborhoods separately:
+Let $\mathfrak B$ denote the fixed training batches, $A^{(-B)}$ the batch-masked adjacency and $\ell(y,p)=-y\log p-(1-y)\log(1-p)$.
+For fixed architecture and hyperparameters the training objective is
 \begin{equation}
-\begin{split}
-\mathcal N_{\mathrm{in}}(v)&=\{u:(u,v)\in E_{\mathrm{tr}}\},\\
-\mathcal N_{\mathrm{out}}(v)&=\{u:(v,u)\in E_{\mathrm{tr}}\}.
-\end{split}
-\end{equation}
-Mean aggregation over an empty neighborhood is defined as the zero vector.
-Both graph encoders retain a separate self-feature transformation, use the same number of layers and are derived from the GraphSAGE and Dir-GNN designs~\cite{sage,dirgnn}.
-Their widths and parameter counts are reported, with an additional parameter-budget control to assess the effect of model capacity.
-
-All encoders use the same decoder architecture and input ordering:
-\begin{equation}
-p_\theta^{(m)}(u,v;A)=\sigma\!\left(g_\psi([h_u\Vert h_v])\right),
-\qquad \sigma(z)=(1+e^{-z})^{-1}.
-\end{equation}
-Here $[h_u\Vert h_v]$ denotes concatenation and $g_\psi$ is a multilayer perceptron with a scalar output.
-Its parameters are learned separately for each model; the architecture is shared, not the fitted weights.
-The decoder permits $p_\theta^{(m)}(u,v;A)\ne p_\theta^{(m)}(v,u;A)$, without requiring this inequality for every pair.
-
-\subsection{Quality criteria and model selection}
-The internal criterion is mean binary cross-entropy with $L_2$ regularization, where $\lambda>0$ is fixed within a comparison.
-The encoder parameters and decoder parameters are optimized jointly.
-Let $\mathfrak B$ be a recorded partition of $\mathcal D_{\mathrm{tr}}$ into batches.
-For each batch $B$, let $A_{\mathrm{tr}}^{(-B)}$ be the training adjacency with both orientations of every query pair removed, regardless of its label.
-The batch-specific probability and binary cross-entropy are
-\begin{equation}
-\begin{split}
-q_{\theta,B}^{(m)}(u,v)&=p_\theta^{(m)}(u,v;A_{\mathrm{tr}}^{(-B)}),\\
-\ell(y,p)&=-y\log p-(1-y)\log(1-p).
-\end{split}
-\end{equation}
-
-The external criteria are ROC-AUC and average precision (AP), computed on the same labeled pairs for all models.
-AP is the sum of precision values at successive score thresholds weighted by the corresponding increments in recall.
-ROC-AUC is the probability that a positive example is ranked above a negative one, counting ties as one half.
-The negative-to-positive ratio is fixed at $1:1$; AP values therefore describe this sampled evaluation distribution.
-Hyperparameters are fixed in the initial experiment; checkpoints are selected by validation AP under a common maximum epoch count and early-stopping rule.
-Test labels are used only for final evaluation.
-
-For $K$ recorded random seeds, the comparison reports the mean and sample standard deviation of each test metric.
-The directional effect is summarized by paired differences
-\begin{equation}
-\Delta_M(\rho)=\frac1K\sum_{k=1}^{K}
-\left(M^{(k)}_{\mathrm{Dir}}(\rho)-M^{(k)}_{\mathrm{Sym}}(\rho)\right),
-\qquad M\in\{\mathrm{ROC\mbox{-}AUC},\mathrm{AP}\},
-\end{equation}
-using the same graph instance, features, split and negative pairs within each seed.
-A positive difference indicates improved performance under that configuration; an advantage is not assumed for every $\rho$.
-
-For a model $m$ and a fixed hyperparameter configuration, the training problem is
-\begin{equation}
-\boxed{
 \theta_m^*\in\operatorname*{arg\,min}_{\theta\in\Theta_m}
-\left\{
-\frac{1}{|\mathcal D_{\mathrm{tr}}|}
+\left\{\frac1{|\mathcal D_{\rm tr}|}
 \sum_{B\in\mathfrak B}\sum_{(u,v,y)\in B}
-\ell\!\left(y,q_{\theta,B}^{(m)}(u,v)\right)
-+\lambda\|\theta\|_2^2
-\right\}.}
+\ell\bigl(y,p^{(m)}_\theta(u,v;A^{(-B)})\bigr)+\lambda\|\theta\|_2^2\right\}.
 \label{eq:objective}
 \end{equation}
+Adam approximately optimizes this non-convex objective; no global-optimum or convergence guarantee is asserted.
+The checkpoint with highest validation average precision (AP) is selected.
+The test set is used only for the final measurements.
 
+\section{Aggregation and training method}
+\paragraph{Mean aggregation.}
+At layer $\ell$, write $z_v=h_v^{(\ell)}$, with $h_v^{(0)}=x_v$.
+Define $\mathcal N_{\rm in}(v)=\{u:A_{uv}=1\}$, $\mathcal N_{\rm out}(v)=\{u:A_{vu}=1\}$ and their union $\mathcal N_\cup(v)$.
+The mean of an empty neighborhood is zero.
+The symmetrized encoder uses
+\begin{equation}
+h_v^{(\ell+1)}=\operatorname{ReLU}\left(W_0z_v+
+W_s\frac{\sum_{u\in\mathcal N_\cup(v)}z_u}{\max(1,|\mathcal N_\cup(v)|)}+b\right).
+\label{eq:sym}
+\end{equation}
+The original directed encoder, Dir, replaces the neighbor term by
+\begin{equation}
+ W_{\rm in}\frac{\sum_{u\in\mathcal N_{\rm in}(v)}z_u}{\max(1,|\mathcal N_{\rm in}(v)|)}+
+ W_{\rm out}\frac{\sum_{u\in\mathcal N_{\rm out}(v)}z_u}{\max(1,|\mathcal N_{\rm out}(v)|)}.
+\label{eq:dir}
+\end{equation}
+This implements a mean-aggregation instance of the directional design~\cite{dirgnn}.
+Tying $W_{\rm in}=W_{\rm out}$ alone does not generally recover~\eqref{eq:sym}, because the two denominators differ and reciprocal neighbors may be counted twice.
 
-\section{Baseline experiment}
-\label{sec:experiment}
-\paragraph{Objective.}
-The experiment tests whether directional neighborhood aggregation improves recovery of missing ordered edges when orientation reflects latent vertex roles.
-The skeleton, features and evaluation protocol are controlled to distinguish this effect from changes in graph size or model capacity.
+\paragraph{A nested normalization control.}
+Let $R=A\odot A^\top$, $U=\mathbf1\{A+A^\top>0\}$ and
+$D=\operatorname{diag}(\max(1,U\mathbf1))$.
+DirUnion uses the two operators
+\begin{equation}
+ B_{\rm in}=D^{-1}(A^\top-R/2),\qquad
+ B_{\rm out}=D^{-1}(A-R/2).
+\end{equation}
+Its neighbor term is $W_{\rm in}\sum_u(B_{\rm in})_{vu}z_u+
+W_{\rm out}\sum_u(B_{\rm out})_{vu}z_u$.
+Every reciprocal neighbor contributes half to each channel.
+Since $A+A^\top-R=U$,
+\begin{equation}
+B_{\rm in}+B_{\rm out}=D^{-1}U.
+\end{equation}
+Thus, tying the two neighbor transformations to $W_s$ recovers~\eqref{eq:sym} exactly, including reciprocal edges and isolated vertices.
+The equality holds layer by layer and therefore for the entire encoder and common decoder.
+A numerical regression test checks this property.
+This is a normalization control for the comparison, not a claim that the original separately normalized means have the same containment property.
+If the graph is fully reciprocal, $A=A^\top$, then
+$B_{\rm in}=B_{\rm out}=\tfrac12D^{-1}A$.
+Only the effective weight $(W_{\rm in}+W_{\rm out})/2$ matters in the neighbor term, so this construction adds no directional distinction on a fully reciprocal graph.
 
-\paragraph{Generating distribution.}
-There are $n=\ExperimentN$ vertices with three equally sized roles $c_v\in\{0,1,2\}$ assigned by a random permutation.
-For every unordered pair $\{u,v\}$, a skeleton edge is independently sampled with probability $q=0.15$.
-Each sampled edge receives exactly one orientation, with
+\paragraph{Architecture and capacity.}
+All encoders have two ReLU layers and output 32-dimensional embeddings.
+The common decoder is a $64\to32\to1$ MLP with a ReLU hidden layer.
+MLP omits neighborhood messages; Sym uses~\eqref{eq:sym}; Dir and DirUnion have two directional channels.
+Their hidden width is 32.
+SymWide increases Sym's first hidden width to the integer giving the closest total parameter count to Dir.
+It uses width 48 for both studied feature dimensions, while preserving the common output dimension and decoder.
+Counts differ by less than 1\%; exact values accompany the results.
+
+\paragraph{Training algorithm.}
+\begin{enumerate}
+\item Input the attributes, graph, dyad split, sampled negatives, architecture, seed and hyperparameters. Form the training adjacency and fixed batches.
+\item For each batch, remove both orientations of its queries and precompute the corresponding normalized graph operators.
+\item Initialize parameters from the recorded seed. For each epoch, perform Adam updates of~\eqref{eq:objective} over the fixed batches.
+\item Evaluate validation AP on the training graph after each epoch. Retain the best checkpoint and stop at the patience or epoch limit.
+\item Restore the best parameters, then record training and validation losses, test metrics and the selected epoch.
+\end{enumerate}
+With a fixed sparse graph operator, one aggregation layer costs
+$O(|E|d_{\rm in}+nd_{\rm in}d_{\rm out})$ up to the number of branches.
+The dense synthetic implementation instead has an $O(n^2d_{\rm in})$ aggregation term.
+The real-data implementation stores sparse operators for each batch; caching all batches increases storage beyond that of a single forward pass.
+
+\section{Experiments}
+\paragraph{Evaluation and error analysis.}
+We report test ROC-AUC and AP, and BCE at the selected checkpoint.
+All AP values refer to the sampled $1:1$ positive-to-negative ratio and should not be read as precision under deployment prevalence.
+For each held-out non-reciprocal edge $u\to v$, direction accuracy compares its logit with that of the absent reverse $v\to u$, counting ties as $1/2$.
+Reciprocal positives are excluded from this diagnostic.
+This conditional orientation task is different from distinguishing an edge from a uniformly sampled non-edge.
+Each setting uses five paired seeds or graph splits, with identical data and samples across encoders.
+Tables report mean and sample SD; directed-minus-SymWide effects are also reported as paired differences.
+
+The error-analysis plan varies directional strength, feature noise and observed training size, and examines train/validation BCE by epoch on the real graph.
+The training-size study holds validation and test pairs fixed and uses nested subsets of training dyads.
+Epoch plots stop at the common horizon of all five seeds for each model, so every displayed mean uses all five runs.
+Error bands are sample SD, not confidence intervals.
+
+\subsection{Controlled synthetic graph}
+There are $n=180$ vertices with three equally sized roles $c_v\in\{0,1,2\}$, assigned by random permutation.
+An undirected skeleton edge is sampled independently for each unordered pair with probability $q=0.15$.
+Every sampled edge receives exactly one orientation:
 \begin{equation}
 \Pr(u\to v\mid\{u,v\}\text{ sampled},c_u,c_v)
-=\frac{1+\rho C_{c_u c_v}}2,\qquad
+=\frac{1+\rho C_{c_uc_v}}2,\qquad
 C=\begin{pmatrix}0&1&-1\\-1&0&1\\1&-1&0\end{pmatrix}.
 \end{equation}
-At $\rho=0$ orientation is random; at $\rho=1$ edges between different roles follow the cycle $0\to1\to2\to0$.
-Within-role edges retain random orientation.
-The same skeleton and orientation uniforms are reused across $\rho$ within each seed, so the total edge count is unchanged.
-The expected number of edges is $q n(n-1)/2=2416.5$.
-Features are $x_v=e_{c_v}+\varepsilon_v\in\mathbb R^6$, where $e_c$ is the coordinate vector for role $c$ among the first three coordinates and $\varepsilon_v\sim\mathcal N(0,I_6)$ independently.
-Role indices are not supplied to the encoders.
-Realized graphs contain \EdgeMin--\EdgeMax\ directed edges.
+The fixed matrix $C$ encodes the cycle $0\to1\to2\to0$; its indexed entry is a scalar.
+At $\rho=0$ orientation is random, and at $\rho=1$ all between-role edges follow the cycle.
+Within-role orientation remains random.
+The same skeleton and orientation uniforms are reused across $\rho$ for each seed.
+Features are $x_v=e_{c_v}+\varepsilon_v\in\mathbb R^6$ with independent
+$\varepsilon_v\sim\mathcal N(0,\sigma^2I_6)$; $e_c$ is the corresponding coordinate vector among the first three coordinates.
+Role indices are not supplied separately to the model, but the features intentionally contain a noisy role signal.
 
+The original grid uses $\rho\in\{0,.25,.5,.75,1\}$, $\sigma=1$ and four encoders (100 fits).
+Its key maximum-direction result is \DirectedAUCMean\ ROC-AUC for Dir versus \ControlAUCMean\ for SymWide, with paired gain $\DeltaAUCMean\pm\DeltaAUCSD$.
+Figure~\ref{fig:orientation} includes every tested strength, including settings without a gain.
+The extended synthetic grid adds DirUnion and uses either $\sigma\in\{0,1,2\}$ or retention of $\{.25,.5,.75,1\}$ of the original training dyads, always at $\rho=1$.
+The latter corresponds to approximately 20--80\% of all dyads available for training while preserving the original 10\% validation and 10\% test groups.
 \begin{figure}[H]
-\centering
-\includegraphics[width=0.88\textwidth]{figures/data_example.pdf}
-\caption{Training adjacency for seed 0 at maximum directional strength, sorted by the generating roles. A colored cell denotes an edge from a row vertex to a column vertex. Symmetrization retains connectivity and removes orientation. The role labels serve only to illustrate the data.}
-\label{fig:data}
-\end{figure}
-
-\paragraph{Models and settings.}
-The experiment uses $\rho\in\{0,0.25,0.5,0.75,1\}$ and seeds $0,\ldots,4$.
-All encoders have two ReLU layers and produce 32-dimensional vertex embeddings.
-Their common decoder is a $64\to32\to1$ MLP applied to ordered concatenations, with a ReLU hidden activation.
-MLP, Sym and Dir use hidden width 32.
-SymWide uses hidden width 48, matching Dir's total parameter count to within 1\% while retaining the same output dimension and decoder architecture.
-Sym and Dir implement mean aggregation with separate self-feature transformations following GraphSAGE and Dir-GNN~\cite{sage,dirgnn}.
-
-Adam uses learning rate $0.01$, $\lambda=10^{-4}$ and batches of at most 512 labeled pairs.
-Training is limited to 120 epochs and stops after 25 epochs without an improvement in validation AP.
-The best validation-AP checkpoint is selected; no hyperparameter search is performed.
-The dyad split and query masking follow Section~\ref{sec:problem}.
-Each model uses identical samples within each graph instance.
-The implementation uses deterministic CPU operations with one thread.
-
-\paragraph{Results.}
-Table~\ref{tab:baseline} reports the maximum-direction setting; Figure~\ref{fig:orientation} includes every tested $\rho$.
-At $\rho=\ExperimentRhoMax$, Dir improves over the capacity control by $\DeltaAUCMean \pm \DeltaAUCSD$ in ROC-AUC and $\DeltaAPMean \pm \DeltaAPSD$ in AP (paired means and sample standard deviations).
-At weak directional structure, the directed encoder has no consistent advantage.
-The main separation occurs at $\rho=1$, supporting the hypothesis for this generating family rather than a uniform benefit from direction-aware aggregation.
-The results do not establish superiority on real-world graphs.
-\input{baseline_table}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{figures/orientation_effect.pdf}
-\caption{Test quality versus directional structure. Error bars show sample standard deviations over five seeds. All models use the same ordered-pair decoder architecture.}
+\centering\includegraphics[width=.92\textwidth]{figures/orientation_effect.pdf}
+\caption{Original synthetic orientation-strength study. Markers show test means and error bars show sample SD over five graph seeds. The absence of a consistent gain at weak directional structure limits the hypothesis.}
 \label{fig:orientation}
 \end{figure}
-
+\input{baseline_table}
 \begin{figure}[H]
-\centering
-\includegraphics[width=0.9\textwidth]{figures/loss_curves.pdf}
-\caption{Loss curves for seed 0 at $\rho=1$. Solid lines show validation BCE; dashed lines show mean batch training BCE during each epoch. Early stopping is based on validation AP, not BCE.}
-\label{fig:loss}
+\centering\includegraphics[width=\textwidth]{figures/sensitivity.pdf}
+\caption{Left: feature-noise sensitivity at $\rho=1$. Right: training and validation BCE for nested training subsets, at fixed validation and test pairs. Bands show sample SD over five seeds. Dashed curves are training losses.}
+\label{fig:sensitivity}
 \end{figure}
 
-\paragraph{Reproduction.}
-The command \texttt{python code/main.py} regenerates the data, numerical results and figures.
-Configuration is stored in \texttt{code/configs/baseline.json}; the plotting module reads saved numerical results independently of training.
-Per-run metrics, losses, epochs, parameter counts and timings are retained in CSV files, with software versions and source hashes in \texttt{results/metadata.json}.
-Total training and evaluation time for the \ExperimentRunCount\ runs was \ExperimentSeconds\ seconds on the recorded CPU environment; file writing and plotting are excluded.
-The hypothesis sketch is retained separately as \texttt{paper/figures/expected\_curve.pdf} and contains no experimental measurements.
+\subsection{Real communication graph}
+Email-Eu-core contains anonymized email contacts within a European research institution~\cite{emaildataset}.
+An edge records at least one message from sender to recipient.
+We use all \RealNodes\ vertices, remove \RealLoops\ self-loops from the \RealRawEdges\ source edges, and retain \RealEdges\ directed edges.
+The \RealDepartments\ provided department indicators form one-hot vertex attributes for every encoder; they are covariates rather than prediction targets.
+The graph is static and contains reciprocal relations: \RealReciprocityPercent\% of retained directed edges have their reverse present.
+The study is therefore a static recovery task, not a forecast of future emails.
 
-\begingroup
-\small
+All settings use Adam and $\lambda=10^{-4}$, deterministic CPU operations and one thread.
+Synthetic runs use learning rate $0.01$, batches of at most 512, a 120-epoch limit and patience 25.
+Real-data runs use learning rate $0.005$, batches of at most 2048, a 60-epoch limit and patience 12 for all encoders.
+No hyperparameter search or test-based model selection is performed.
+Table~\ref{tab:real} reports the five real graph splits, and Figure~\ref{fig:real} distinguishes existence and orientation quality.
+\input{extended_table}
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{figures/real_results.pdf}
+\caption{Email-Eu-core. AP concerns balanced sampled edge recovery; direction accuracy concerns held-out non-reciprocal edges versus their reverses. These metrics answer different questions. Error bars show sample SD across five paired splits.}
+\label{fig:real}
+\end{figure}
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{figures/real_learning_curves.pdf}
+\caption{Mean BCE and sample SD for the real graph. Each plotted epoch uses all five seeds for the corresponding model. Early stopping selects validation AP, so a lower BCE is not necessarily the selected checkpoint.}
+\label{fig:learning}
+\end{figure}
+
+\section{Discussion}
+\input{discussion}
+
+\section{Conclusion}
+The study compares directional and symmetrized aggregation under a common asymmetric decoder and explicit capacity and normalization controls.
+Synthetic cyclic-role data demonstrate a directional benefit when role information in edge orientation is strong, with weaker settings retained in the report.
+The real-network comparison and separate orientation diagnostic qualify the scope of this finding.
+The union-normalized construction supplies an exact tied-weight connection to the symmetrized encoder, avoiding a false equivalence for independently normalized incoming and outgoing means.
+Further work should examine additional directed domains, realistic negative prevalence, hyperparameter sensitivity and temporal prediction.
+
+\paragraph{Code and data availability.}
+The public repository is \url{https://github.com/Zanmarella/link_prediction_diploma_thesis}.
+The command \texttt{python code/main.py --build-pdfs} regenerates both experiment suites, tables, figures, the article and presentations.
+Separate plotting and reporting modules read saved measurements without training.
+Configurations, raw per-run CSV files and source hashes are retained; the original compressed email data include source URLs and checksums.
+The dataset source is \url{https://snap.stanford.edu/data/email-Eu-core.html}.
+
+\begingroup\small
 \interlinepenalty=10000
 \bibliographystyle{unsrtnat}
 \bibliography{references}

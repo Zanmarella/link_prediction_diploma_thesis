@@ -87,3 +87,10 @@ The initial comparison uses a common order-sensitive decoder with a feature-only
 | Gravity-inspired graph autoencoder | Directed decoder reference for a subsequent comparison | `gravity` |
 
 A feature-only multilayer perceptron provides a control for the contribution of graph structure. The first experiment isolates the encoder comparison; decoder-specific alternatives are considered separately.
+
+
+## Real-data source
+
+| Source | Contribution | Use |
+| --- | --- | --- |
+| [SNAP: email-Eu-core](https://snap.stanford.edu/data/email-Eu-core.html) | Directed institutional email contacts with department metadata | Static edge recovery with grouped dyad splits; departments used as covariates |

@@ -50,8 +50,9 @@ def fit(config, data, seed, mode):
     adjacency = torch.from_numpy(data.adjacency * (data.pair_split == 0))
     samples = {k: (torch.from_numpy(p), torch.from_numpy(y)) for k, (p, y) in data.samples.items()}
     batches = make_batches(*samples["train"], seed, config["batch_size"])
-    batch_ops = [operators(masked_adjacency(adjacency, p, y), mode) for p, y in batches]
-    full_ops = operators(adjacency, mode)
+    sparse = config.get("sparse_operators", False)
+    batch_ops = [operators(masked_adjacency(adjacency, p, y), mode, sparse) for p, y in batches]
+    full_ops = operators(adjacency, mode, sparse)
     optimizer = torch.optim.Adam(model.parameters(), lr=config["learning_rate"])
     history = []
     best_ap, best_epoch, best_state = -1, 0, None
@@ -94,6 +95,16 @@ def fit(config, data, seed, mode):
                   train_positive=int(data.samples["train"][1].sum()),
                   validation_positive=int(data.samples["validation"][1].sum()),
                   test_positive=int(data.samples["test"][1].sum()))
+    if config.get("evaluate_direction", False):
+        pairs, labels = samples["test"]
+        positives = pairs[labels == 1]
+        asymmetric = data.adjacency[positives[:, 1].numpy(), positives[:, 0].numpy()] == 0
+        positives = positives[torch.from_numpy(asymmetric)]
+        with torch.no_grad():
+            forward = model(x, full_ops, positives)
+            reverse = model(x, full_ops, positives.flip(1))
+            accuracy = ((forward > reverse).float() + .5 * (forward == reverse).float()).mean()
+        result.update(direction_accuracy=float(accuracy), direction_n=len(positives))
     return result, history
 
 
@@ -158,3 +169,4 @@ def run(config, root):
                                    for p in sorted(Path(__file__).parent.glob("*.py"))})
     (result_dir / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
     return summary
+

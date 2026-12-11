@@ -126,3 +126,4 @@ if __name__ == "__main__":
     parser.add_argument("--sketch", action="store_true")
     args = parser.parse_args()
     sketch(args.root) if args.sketch else plot_all(args.root)
+

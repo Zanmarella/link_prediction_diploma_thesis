@@ -12,3 +12,4 @@ The generator is implemented in [`code/data.py`](../code/data.py). Files named `
 | `train_labels`, `validation_labels`, `test_labels` | Binary labels for the corresponding pairs |
 
 The models receive `features` and the training adjacency only. The full adjacency is saved to document the generating process and labeled samples.
+

@@ -11,3 +11,14 @@ All measured figures read saved data or CSV outputs through `code/plot_results.p
 | `expected_curve.pdf` | Schematic hypothesis without measured values | Experiment plan |
 
 PNG versions support previews in Markdown. `expected_curve.pdf` is generated separately with `python code/plot_results.py --sketch`.
+
+
+## Extended analysis
+
+| File in `figures/` | Content | Use |
+| --- | --- | --- |
+| `sensitivity.pdf` | Feature-noise response and train/validation BCE against retained training dyads | Error analysis, with five-seed variation |
+| `real_results.pdf` | Real graph AP and conditional direction accuracy | Distinguishes two prediction tasks |
+| `real_learning_curves.pdf` | Real graph training and validation BCE by epoch | All five seeds at every displayed point |
+
+`code/plot_studies.py` reads only saved CSV measurements. The original synthetic adjacency visualization is retained as a supplementary data illustration.

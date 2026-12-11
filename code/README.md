@@ -1,4 +1,4 @@
-# Synthetic directed link prediction
+# Directed link prediction experiments
 
 ## Installation
 
@@ -14,9 +14,9 @@ python -m pip install -r code/requirements.txt
 python code/main.py
 ```
 
-The command generates the data, trains the models, saves numerical results and builds the figures. Configuration is stored in [configs/baseline.json](configs/baseline.json). Runs use deterministic CPU operations with one thread. Execution times and platform metadata can differ across machines.
+The command runs both the original and extended suites, saves numerical results and builds figures and tables. Configurations are [configs/baseline.json](configs/baseline.json) and [configs/studies.json](configs/studies.json). Runs use deterministic CPU operations with one thread. Execution times and platform metadata can differ across machines.
 
-To include compilation of the article and one-slide PDF (requires TeX Live with Beamer and `latexmk`):
+To include compilation of the article and one-slide PDF (requires a complete TeX Live installation with Beamer and `latexmk`, or Tectonic):
 
 ```bash
 python code/main.py --build-pdfs
@@ -78,3 +78,24 @@ The encoder designs follow [GraphSAGE](https://arxiv.org/abs/1706.02216) and [Di
 - `paper/baseline_table.tex` and `paper/experiment_numbers.tex`: generated table and numerical values for the article and slide.
 
 Training curves record mean batch BCE during an epoch. The `train_bce` field in `runs.csv` is recomputed at the selected checkpoint with query masking; `train_objective` also includes the L2 penalty. Error bars in the comparison figure show sample standard deviations, not confidence intervals.
+
+
+## Extended suites
+
+`python code/main.py --suite baseline` repeats the original 100 fits. `--suite extended` runs 200 additional fits: 75 feature-noise fits, 100 fits with nested training subsets, and 25 Email-Eu-core fits. The default is `--suite all`.
+
+`DirUnion` adds a normalization control. With R = A * A.T and D equal to the clamped union-degree diagonal, its two operators are D^-1(A.T - R/2) and D^-1(A - R/2). Their sum equals the symmetrized row-mean operator. Equal neighbor transformations therefore reproduce `Sym` exactly. Independently normalized `Dir` means do not generally share this property. All encoders use the same ordered-pair decoder architecture.
+
+The real graph uses the 42 supplied department indicators as one-hot attributes. It contains 1005 vertices and 24,929 edges after self-loop removal. Raw source archives and checksum verification are in `data/email_eu_core/`. Reciprocal positives stay in the same split.
+
+Direction accuracy ranks each held-out non-reciprocal edge against its reversed absent edge, counting ties as 0.5. This is separate from ROC-AUC/AP on balanced sampled positives and negatives. Training and validation BCE and selected epochs are also saved.
+
+Extended numerical outputs are in `results/extended/`. The plotting module `plot_studies.py` produces the corresponding figures, report, real-data table and numerical macros. Every displayed mean uses five seeds; optimization curves stop at each model's common five-seed horizon. Figures can be rebuilt with `python code/plot_studies.py`.
+
+To regenerate all saved-result plots, tables, article and presentation without training:
+
+```bash
+python code/main.py --rebuild-only --build-pdfs
+```
+
+The PDF build selects a complete pdflatex/latexmk installation if available, otherwise Tectonic. Tectonic may download its TeX resources on the first run. `slides/main.pdf` is the original one-slide talk; `slides/middle.pdf` is the seven-slide mini-presentation.

@@ -1,0 +1,11 @@
+{
+  "seeds": [0, 1, 2, 3, 4],
+  "models": ["MLP", "Sym", "Dir", "SymWide", "DirUnion"],
+  "feature_noise_values": [0.0, 1.0, 2.0],
+  "training_retention_values": [0.25, 0.5, 0.75, 1.0],
+  "synthetic_rho": 1.0,
+  "real_max_epochs": 60,
+  "real_patience": 12,
+  "real_batch_size": 2048,
+  "real_learning_rate": 0.005
+}
