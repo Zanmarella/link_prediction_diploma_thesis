@@ -57,7 +57,7 @@ Dir-GNN separates incoming and outgoing messages and studies their benefit for n
 DGCN and DiGCN incorporate directed proximity and diffusion~\cite{dgcn,digcn}, whereas DEDGAT and ADPA distinguish directional roles and patterns~\cite{dedgat,adpa}.
 These classification results motivate a directed encoder but do not establish an improvement in link prediction.
 MagNet encodes orientation through a magnetic Laplacian~\cite{magnet}; MSGNN and SigMaNet extend spectral modeling to signed directed graphs~\cite{msgnn,sigmanet}.
-DUPLEX combines directional attention and complex embeddings~\cite{duplex}.
+DUPLEX combines directional attention and complex embeddings, and evaluates edge existence and direction prediction separately~\cite{duplex}.
 DiGCL and S2-DiGCL introduce contrastive learning for directed representations~\cite{digcl,s2digcl}.
 Directed positional encodings provide another route to retaining directional structure~\cite{digtransformer,multiq}.
 
@@ -67,6 +67,7 @@ Gravity-inspired autoencoders introduce an asymmetric decoder~\cite{gravity}, wh
 LINE and node2vec provide alternative network-embedding references~\cite{line,node2vec}.
 For a fixed relation, DistMult uses a symmetric score; ComplEx can represent asymmetric relations~\cite{distmult,complex}.
 Consequently, directed message passing and asymmetric edge scoring are distinct design choices.
+Separate existence and orientation tasks already appear in the directed link-prediction literature~\cite{gravity,duplex}; here they serve to evaluate the same family of encoders under a common decoder architecture.
 
 \paragraph{Pairwise structure.}
 SEAL predicts links from enclosing subgraphs, whereas NBFNet learns query-dependent path representations~\cite{seal,nbfnet}.

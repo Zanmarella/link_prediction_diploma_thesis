@@ -132,7 +132,7 @@ At $\rho=1$: ROC-AUC\par
 \item DirUnion changes AP by $\RealDeltaDirUnionAP$ and direction accuracy by $\RealDeltaDirUnionDirection$ against SymWide.
 \end{itemize}
 \vspace{.2cm}
-\small One real network and five splits limit generalization. Dir, SymWide and DirUnion select epochs 59--60 of the 60-epoch budget. Longer training and further directed datasets are the next checks.
+\small One real network and five splits limit generalization. Models train for at most 60 epochs. Dir, SymWide and DirUnion select checkpoints at epochs 59--60. Longer training and further directed datasets remain to be tested.
 \vfill
 \footnotesize Article, code, data and per-run measurements:\par
 \url{https://github.com/Zanmarella/link_prediction_diploma_thesis}
