@@ -46,7 +46,7 @@ python -m pip install -r code/requirements.txt
 python code/main.py --build-pdfs
 ```
 
-The default `all` suite contains 100 original and 200 extended fits, with some reference settings repeated across grids. Each setting uses five seeds. PDF compilation requires a complete TeX Live installation with `latexmk`, or Tectonic. CPU operations use one thread. Timings vary across machines.
+The default `all` suite contains 100 original and 200 extended fits, with some reference settings repeated across grids. Each setting uses five seeds. PDF compilation requires a complete TeX Live installation with `latexmk` and XeLaTeX, or Tectonic. The Russian talk and speaker text use Liberation Sans or DejaVu Sans. CPU operations use one thread. Timings vary across machines.
 
 To rebuild tables, plots and PDFs from saved measurements:
 

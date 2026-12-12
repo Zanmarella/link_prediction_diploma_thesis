@@ -3,6 +3,7 @@
 \usepackage[preprint]{neurips_2025}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
+\renewcommand{\ttdefault}{lmtt}
 \usepackage{hyperref,url,booktabs,float,graphicx,microtype,amsmath,amssymb}
 \hypersetup{hidelinks}
 \urlstyle{same}
@@ -21,7 +22,7 @@ We perform \ExperimentRunCount\ synthetic fits varying orientation strength and 
 Each setting uses five paired seeds or splits.
 At maximum directional strength in a cyclic-role synthetic graph, directed aggregation achieves area under the receiver operating characteristic curve (ROC-AUC) \DirectedAUCMean, compared with \ControlAUCMean\ for the capacity control.
 On the real graph, their average precision (AP) values are \RealDirAPMean\ and \RealSymWideAPMean; the paired difference is small relative to its variation across splits.
-The union-normalized encoder obtains lower average precision, \RealDirUnionAPMean, but higher direction accuracy, \RealDirUnionDirectionMean, than the control, \RealSymWideDirectionMean.
+The union-normalized encoder obtains lower average precision, \RealDirUnionAPMean, but higher direction accuracy (DA), \RealDirUnionDirectionMean, than the control, \RealSymWideDirectionMean.
 Clean role features reduce model differences, while retaining one quarter of training dyads yields AP near 0.5.
 The results distinguish missing-edge recovery from orientation ranking.
 Evaluation groups both orientations into the same split and uses balanced sampled negatives.
@@ -195,9 +196,23 @@ We report test ROC-AUC, average precision (AP), and binary cross-entropy (BCE) a
 ROC-AUC is the probability that a random positive example ranks above a random negative example, with ties counting as one half.
 AP sums precision at distinct score thresholds, weighted by the corresponding increases in recall.
 All AP values refer to the sampled $1:1$ positive-to-negative ratio and should not be read as precision under deployment prevalence.
-For each held-out non-reciprocal edge $u\to v$, direction accuracy compares its logit with that of the absent reverse $v\to u$, counting ties as $1/2$.
-Reciprocal positives are excluded from this diagnostic.
-This conditional orientation task is different from distinguishing an edge from a uniformly sampled non-edge.
+Direction prediction is an established evaluation task~\cite{duplex}; we specify its paired-score implementation here.
+Let $s_\theta(u,v)=g_\psi([h_u\Vert h_v])$ be the fitted model's logit on the fixed training graph and define
+\begin{equation}
+\mathcal S_{\rm te}=\{(u,v):(u,v,1)\in\mathcal D_{\rm te},\ (v,u)\notin E\},
+\qquad \delta_{uv}=s_\theta(u,v)-s_\theta(v,u).
+\end{equation}
+Direction accuracy (DA) is
+\begin{equation}
+\mathrm{DA}=\frac{1}{|\mathcal S_{\rm te}|}
+\sum_{(u,v)\in\mathcal S_{\rm te}}
+\left[\mathbf1\{\delta_{uv}>0\}+\frac12\mathbf1\{\delta_{uv}=0\}\right].
+\label{eq:direction-accuracy}
+\end{equation}
+Thus, each held-out non-reciprocal edge is compared only with its absent reverse, with ties counting as $1/2$.
+Reciprocal positives are excluded, and no probability threshold is selected.
+If the score is symmetric, DA equals $1/2$ on any nonempty evaluation set.
+This conditional orientation diagnostic is different from distinguishing an edge from a uniformly sampled non-edge.
 Each setting uses five paired seeds or graph splits, with identical data and samples across encoders.
 Tables report mean and sample SD; directed-minus-SymWide effects are also reported as paired differences.
 
@@ -272,11 +287,15 @@ Table~\ref{tab:real} reports the five real graph splits, and Figure~\ref{fig:rea
 
 \clearpage
 \section{Conclusion}
+This study specifies and implements a controlled comparison of directed and symmetrized mean-aggregation encoders for static link prediction.
+The comparison shares decoder architecture and paired samples, controls parameter count, and groups both orientations of a pair into the same split.
+We derived a union-normalized control, DirUnion, that recovers symmetrized aggregation exactly when its neighbor weights are tied, including reciprocal edges and isolated vertices.
+
 Directional mean aggregation improves recovery on the cyclic-role synthetic graph when orientation strongly identifies the generating roles: ROC-AUC rises from \ControlAUCMean\ for the capacity control to \DirectedAUCMean.
 This advantage weakens when orientation is less informative or the available features already identify the roles.
 On Email-Eu-core, Dir and the capacity control have similar mean AP, whereas the largest mean orientation accuracy belongs to DirUnion, which has lower AP.
 Thus the tested aggregators rank differently under missing-edge recovery and conditional orientation evaluation.
-The tied-weight identity for DirUnion establishes a precise connection to symmetrized aggregation, while the experiments remain comparisons under fixed training budgets.
+The analytical identity and empirical comparisons together distinguish the representational effect of preserving orientation from the quality obtained under the selected training protocol.
 Testing further directed networks and tuning regularization separately for each encoder are necessary before drawing broader conclusions.
 
 \paragraph{Code and data availability.}

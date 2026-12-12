@@ -16,7 +16,7 @@ python code/main.py
 
 The command runs both the original and extended suites, saves numerical results and builds figures and tables. Configurations are [configs/baseline.json](configs/baseline.json) and [configs/studies.json](configs/studies.json). Runs use deterministic CPU operations with one thread. Execution times and platform metadata can differ across machines.
 
-To include compilation of the article, one-slide talk and mini-presentation (requires a complete TeX Live installation with Beamer and `latexmk`, or Tectonic):
+To include compilation of the article, one-slide talk, research presentation and speaker text (requires a complete TeX Live installation with Beamer, XeLaTeX and `latexmk`, or Tectonic):
 
 ```bash
 python code/main.py --build-pdfs
@@ -98,6 +98,8 @@ To regenerate all saved-result plots, tables, article and presentation without t
 python code/main.py --rebuild-only --build-pdfs
 ```
 
-The PDF build selects a complete pdflatex/latexmk installation if available, otherwise Tectonic. Tectonic may download its TeX resources on the first run. `slides/main.pdf` is the original one-slide talk; `slides/middle.pdf` is the seven-slide mini-presentation.
+The PDF build uses pdflatex/latexmk for the English article and one-slide talk, and XeLaTeX for the Russian research talk and speaker text. Tectonic is the alternative when these engines are unavailable. Tectonic may download its TeX resources on the first run. `slides/main.pdf` is the original one-slide talk; `slides/middle.pdf` has nine main slides and four backup slides. `slides/middle_talk_ru.pdf` contains the five-minute script and answers for discussion. The Russian documents and talk figures require Liberation Sans or DejaVu Sans.
+
+`plot_presentation.py` builds the Russian talk figures from the saved CSV measurements, and `build_talk.py` converts the Markdown script to printable LaTeX. The main entry point runs both. Rebuilding saved measurements does not import the training modules.
 
 The original and extended grids repeat some reference settings. Fits with the same seed and configuration are not independent replications. The 300 recorded fits represent five seeds per setting.

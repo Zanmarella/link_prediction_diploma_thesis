@@ -1,163 +1,365 @@
-\documentclass[aspectratio=169]{beamer}
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{lmodern,graphicx,amsmath,amssymb,booktabs,tikz}
-\usecolortheme{beaver}
-\usefonttheme[onlymath]{serif}
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage{fontspec,polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+\IfFontExistsTF{Liberation Sans}{%
+  \setsansfont{Liberation Sans}\setmainfont{Liberation Sans}
+  \newfontfamily\cyrillicfont{Liberation Sans}\newfontfamily\cyrillicfontsf{Liberation Sans}
+}{%
+  \setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}
+  \newfontfamily\cyrillicfont{DejaVu Sans}\newfontfamily\cyrillicfontsf{DejaVu Sans}
+}
+\usepackage{amsmath,amssymb,booktabs,graphicx,tikz,array}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{Navy}{HTML}{172C44}
+\definecolor{Muted}{HTML}{64758A}
+\definecolor{Teal}{HTML}{23867E}
+\definecolor{Coral}{HTML}{C65E46}
+\definecolor{Violet}{HTML}{7770A6}
+\setbeamercolor{normal text}{fg=Navy,bg=white}
+\setbeamercolor{frametitle}{fg=Navy,bg=white}
+\setbeamercolor{structure}{fg=Teal}
+\setbeamercolor{itemize item}{fg=Teal}
+\setbeamerfont{frametitle}{size=\fontsize{16}{19}\selectfont,series=\bfseries}
+\setbeamerfont{normal text}{size=\fontsize{10}{12}\selectfont}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{footline}[frame number]
-\setbeamersize{text margin left=.55cm,text margin right=.55cm}
+\setbeamertemplate{itemize item}{\small\raise.12ex\hbox{\rule{.45ex}{.45ex}}}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{frametitle}{\vspace{2mm}\insertframetitle\par\vspace{2mm}}
+\setbeamertemplate{footline}{%
+  \hbox to\paperwidth{\hspace{7mm}\color{Muted}\fontsize{6.5}{8}\selectfont Н. Щеглов\hfill
+  \insertframenumber\hspace{7mm}}\vspace{2.3mm}}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\head}[1]{{\color{Teal}\bfseries #1}\par\smallskip}
+\newcommand{\source}[1]{\vfill{\fontsize{6.5}{8}\selectfont\color{Muted}#1\par}}
+\newcommand{\smallnote}[1]{{\fontsize{8}{10}\selectfont\color{Muted}#1\par}}
+\newcommand{\ind}{\mathbf 1}
 \input{../paper/experiment_numbers}
 \input{../paper/extended_numbers}
-\title{Edge orientation in graph neural networks for link prediction}
-\subtitle{A controlled encoder comparison on synthetic and real graphs}
-\author{Nikita Scheglov\\[.15cm]\small Advisor: Victor Kitov, PhD}
-\date{11 December 2026}
+\hypersetup{colorlinks=true,urlcolor=Teal}
+
 \begin{document}
+
 \begin{frame}[plain]
-\maketitle
+\vspace{5mm}
+{\color{Teal}\small МГУ имени М. В. Ломоносова\par}
+\vspace{5mm}
+{\fontsize{25}{29}\selectfont\bfseries Учёт направления рёбер\par
+в графовых нейросетях\par
+для предсказания связей\par}
+\vspace{5mm}
+{\large Никита Щеглов}\par\smallskip
+Факультет ВМК, кафедра ММП, группа 417\par
+Научный руководитель: к.ф.-м.н., доцент В. В. Китов\par
+\vfill
+{\color{Muted}\small Декабрь 2026}
 \end{frame}
 
-\begin{frame}{Does retaining edge direction improve link prediction?}
+\begin{frame}{Постановка задачи}
+\small
 \begin{columns}[T,onlytextwidth]
-\begin{column}{.34\textwidth}
+\begin{column}{.43\textwidth}
+\head{Дано}
+Ориентированный граф $G=(V,E)$\par\smallskip
+Признаки $X\in\mathbb R^{n\times d}$, $n=|V|$\par\smallskip
+Обучающая смежность $A_{\rm tr}$\par\smallskip
+Выборки пар
+$\mathcal D_{\rm tr},\mathcal D_{\rm va},\mathcal D_{\rm te}$\par\medskip
+\head{Требуется}
+Для упорядоченной пары $u\ne v$ оценить наличие ребра:
+\[
+y_{uv}=\ind\{(u,v)\in E\}.
+\]
+Метки $y_{uv}$ и $y_{vu}$ могут различаться.
+\end{column}
+\begin{column}{.53\textwidth}
+\head{Предсказание}
+\[
+H=f_\phi(X,A_{\rm tr}),\qquad
+p_\theta(u,v)=\sigma\!\left(g_\psi([h_u\Vert h_v])\right).
+\]
+\smallnote{$f_\phi$: энкодер; $g_\psi$: декодер; $\theta=(\phi,\psi)$.}
+\medskip
+\head{Обучение}
+\[
+\begin{aligned}
+\mathcal L(\theta)&=\frac{1}{|\mathcal D_{\rm tr}|}
+\sum_{B\in\mathfrak B}\sum_{(u,v,y)\in B}
+\ell\!\left(y,p_\theta(u,v;A^{(-B)})\right)\\[-1pt]
+&\quad+\lambda\|\theta\|_2^2,\\
+\ell(y,p)&=-y\log p-(1-y)\log(1-p).
+\end{aligned}
+\]
+\smallnote{$\mathfrak B$: обучающие батчи; $\sigma$: сигмоида. В $A^{(-B)}$ скрыты обе ориентации запросов батча $B$.}
+\end{column}
+\end{columns}
+\source{Все вершины и их признаки доступны при обучении. Валидационные и тестовые рёбра скрыты. Состояние модели выбирается по валидационной AP.}
+\end{frame}
+
+\begin{frame}{Проблема и исследовательская гипотеза}
+\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.32\textwidth}
 \centering
-\begin{tikzpicture}[scale=.85,every node/.style={circle,draw,minimum size=.65cm}]
-\node (v) at (1.3,1) {$v$};
-\node (a) at (-.3,2) {$a$};
-\node (b) at (-.3,0) {$b$};
-\node (c) at (2.9,1) {$c$};
-\draw[->,thick,blue] (a)--(v);
-\draw[->,thick,blue] (b)--(v);
-\draw[->,thick,red] (v)--(c);
-\end{tikzpicture}\par
-\small Incoming: $a,b$. Outgoing: $c$.
+\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
+every node/.style={circle,draw=Navy,minimum size=7mm,font=\small}]
+\node (a) at (0,1.3) {$a$};
+\node (b) at (0,-.1) {$b$};
+\node (v) at (1.5,.6) {$v$};
+\node (c) at (3,.6) {$c$};
+\draw[->,Teal,very thick] (a)--(v);
+\draw[->,Teal,very thick] (b)--(v);
+\draw[->,Coral,very thick] (v)--(c);
+\end{tikzpicture}\par\medskip
+Входящие соседи: $a,b$\par
+Исходящий сосед: $c$\par\bigskip
+При симметризации\par
+все три соседа объединяются.
 \end{column}
 \begin{column}{.63\textwidth}
-\small \textbf{Sym}: one mean over all neighbors.
+\head{Проблема}
+Декодер упорядоченной пары может различать направления даже после симметризованной агрегации:
 \[
-h'_v=\operatorname{ReLU}(W_0h_v+W_sm_\cup+b)
+g_\psi([h_u\Vert h_v])\not\equiv g_\psi([h_v\Vert h_u]).
 \]
-\small \textbf{Dir}: separate incoming and outgoing means.
-\[
-h'_v=\operatorname{ReLU}(W_0h_v+W_im_i+W_om_o+b)
-\]
+Поэтому нужно отдельно проверить вклад направления в энкодере.\par\medskip
+\head{Гипотеза}
+Раздельная агрегация помогает, когда направление несёт информацию о роли вершины, которую признаки раскрывают недостаточно.\par\medskip
+\head{Проверка}
+Общая архитектура декодера, одинаковые данные и контроль числа параметров.
 \end{column}
 \end{columns}
-\vspace{.25cm}
-\[
-p(u,v)=\sigma\bigl(g([h_u\Vert h_v])\bigr)
-\]
-\small All encoders use the same ordered-pair decoder architecture. Even Sym can assign different scores to $u\to v$ and $v\to u$.
-\vfill
-\footnotesize Encoder references: GraphSAGE (Hamilton et al., 2017), Dir-GNN (Rossi et al., 2024).
+\source{GraphSAGE: Hamilton et al., 2017. Направленная агрегация: Dir-GNN, Rossi et al., 2024. В работе исследуется её эффект при фиксированной архитектуре декодера.}
 \end{frame}
 
-\begin{frame}{Controls for model size and graph normalization}
+\begin{frame}{Сравниваемые способы агрегации}
+Для слоя $\ell$ обозначим $z_u=h_u^{(\ell)}$, $h_u^{(0)}=x_u$. Для $\delta\in\{\mathrm{in},\mathrm{out},\cup\}$:
+\[
+m_\delta(v)=\frac{\sum_{u\in\mathcal N_\delta(v)}z_u}{\max(1,|\mathcal N_\delta(v)|)},
+\qquad \mathcal N_\cup(v)=\mathcal N_{\rm in}(v)\cup\mathcal N_{\rm out}(v).
+\]
+\vspace{1mm}
+{\color{Violet}\bfseries Sym: общее среднее по соседям}
+\[
+h_v^{(\ell+1)}=\operatorname{ReLU}\!\left(W_0z_v+W_s m_\cup(v)+b\right).
+\]
+{\color{Coral}\bfseries Dir: отдельные входящее и исходящее средние}
+\[
+h_v^{(\ell+1)}=\operatorname{ReLU}\!\left(W_0z_v+W_{\rm in}m_{\rm in}(v)+W_{\rm out}m_{\rm out}(v)+b\right).
+\]
+\vspace{1mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\textwidth}
+\head{MLP}
+Использует только признаки вершин.
+\end{column}
+\begin{column}{.48\textwidth}
+\head{SymWide}
+Расширяет Sym до числа параметров Dir с расхождением менее 1\%.
+\end{column}
+\end{columns}
+\source{Два слоя энкодера, выходная размерность 32. Общая архитектура декодера: MLP $64\to32\to1$. Веса каждой модели обучаются отдельно.}
+\end{frame}
+
+\begin{frame}{DirUnion: точный переход к Sym}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.45\textwidth}
-\small
-\begin{tabular}{ll}
-\toprule
-Model & Neighbor aggregation\\
-\midrule
-MLP & None\\
-Sym & Union mean\\
-Dir & Separate in/out means\\
-SymWide & Wider Sym\\
-DirUnion & Common union degree\\
-\bottomrule
-\end{tabular}\par\medskip
-SymWide matches Dir's parameter count within 1\%. All models have two encoder layers and 32-dimensional output embeddings.
+\head{Почему связывания весов мало}
+У Dir входящее и исходящее средние имеют разные знаменатели. Взаимный сосед входит в обе суммы.\par\medskip
+\head{Общая нормировка}
+$A_{uv}=1$ для ребра $u\to v$.
+\[
+\begin{aligned}
+R&=A\odot A^\top,\\
+U&=\ind\{A+A^\top>0\},\\
+D&=\operatorname{diag}\!\left(\max(1,U\mathbf 1)\right).
+\end{aligned}
+\]
+\smallnote{$R$: взаимные связи; $U$: симметризованная смежность; $D$: степени уникальных соседей.}
 \end{column}
 \begin{column}{.51\textwidth}
-\small DirUnion divides each reciprocal neighbor equally between its two channels.
+\head{Два оператора DirUnion}
 \[
- B_i+B_o=D^{-1}U
+\begin{aligned}
+B_{\rm in}&=D^{-1}(A^\top-R/2),\\
+B_{\rm out}&=D^{-1}(A-R/2).
+\end{aligned}
 \]
-$U$: adjacency after symmetrization.\par
-$D$: clamped union-degree diagonal.
-\par\medskip
+Взаимный сосед даёт половину вклада в каждый канал.\par\medskip
+\head{Результат анализа}
 \[
-W_i=W_o=W_s\quad\Longrightarrow\quad\text{Sym}
+\boxed{B_{\rm in}+B_{\rm out}=D^{-1}U}
 \]
-\small The separately normalized Dir means do not satisfy this identity in general.
+При $W_{\rm in}=W_{\rm out}=W_s$ слой DirUnion точно совпадает со слоем Sym.
 \end{column}
 \end{columns}
-\vfill
-\footnotesize The identity concerns representable functions. Optimization and regularization can still give different fitted predictors.
+\source{Равенство выполняется послойно, включая взаимные связи и изолированные вершины. Численная проверка в коде подтверждает совпадение при связанных весах.}
 \end{frame}
 
-\begin{frame}{Direction helps when edges reveal cyclic roles}
+\begin{frame}{Протокол и оценка направления}
+\small
 \begin{columns}[T,onlytextwidth]
-\begin{column}{.64\textwidth}
-\centering\includegraphics[height=4.65cm,width=\linewidth,keepaspectratio]{../paper/figures/one_slide_chart.pdf}
+\begin{column}{.38\textwidth}
+\head{Сопоставимое обучение}
+\begin{itemize}
+\setlength\itemsep{4pt}
+\item Обе ориентации пары попадают в одну часть: 80/10/10\%.
+\item Энкодер видит обучающий граф. Запросы батча маскируются.
+\item Общие отрицательные примеры, соотношение классов 1:1.
+\item Пять парных запусков на конфигурацию.
+\end{itemize}
+\medskip
+\smallnote{Существование связи: ROC-AUC и AP. Направление: DA на невзаимных рёбрах.}
 \end{column}
-\begin{column}{.33\textwidth}
-\footnotesize $180$ vertices, three roles.
+\begin{column}{.58\textwidth}
+\head{Точность направления (DA)}
+Тестовые рёбра, у которых отсутствует обратное:
 \[
-0\to1\to2\to0
+\mathcal S_{\rm te}=\{(u,v):(u,v,1)\in\mathcal D_{\rm te},\ (v,u)\notin E\}.
 \]
-$\rho=0$: random orientation.\par\medskip
-$\rho=1$: between-role edges follow the cycle.\par\medskip
-Same skeleton and features across $\rho$.\par\medskip
-At $\rho=1$: ROC-AUC\par
-\normalsize\textbf{\DirectedAUCMean\ vs \ControlAUCMean}
+Разность оценок двух направлений:
+\[
+\delta_{uv}=s_\theta(u,v)-s_\theta(v,u).
+\]
+\[
+\boxed{\mathrm{DA}=\frac1{|\mathcal S_{\rm te}|}\sum_{(u,v)\in\mathcal S_{\rm te}}
+\left[\ind\{\delta_{uv}>0\}+\tfrac12\ind\{\delta_{uv}=0\}\right]}
+\]
+\smallnote{Правильное направление: 1. Ошибка: 0. Равенство: 0,5. Здесь $s_\theta$ — логит декодера.}
 \end{column}
 \end{columns}
-\vspace{.15cm}
-\footnotesize Means and sample SD over five seeds. The features contain a noisy role signal.
+\source{Задача Direction Prediction: DUPLEX (Ke et al., ICML 2024), §4.2.1 и приложение G. Здесь задан расчёт по парам направлений одной связи.}
 \end{frame}
 
-\begin{frame}{Feature quality and observed structure affect test AP}
-\centering\includegraphics[width=\linewidth,height=5.1cm,keepaspectratio]{../paper/figures/robustness_talk.pdf}\par
-\small Clean role features reduce model differences. With one quarter of training dyads retained, all five models obtain AP close to $0.5$.
-\par\medskip
-\footnotesize $\rho=1$. Five seeds per setting. The training-size experiment holds validation and test samples fixed.
+\begin{frame}{Когда направление помогает}
+\small
+Генератор: $180$ вершин, три равные роли. Каркас $E_0$: вероятность связи $q=0.15$.
+\[
+\Pr(u\to v\mid\{u,v\}\in E_0,c_u,c_v)=\frac{1+\rho C_{c_uc_v}}2.
+\]
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.59\textwidth}
+\includegraphics[width=\linewidth,height=4.35cm,keepaspectratio]{../paper/figures/talk_orientation.pdf}
+\end{column}
+\begin{column}{.37\textwidth}
+\head{Цикл ролей $0\to1\to2\to0$}
+\[
+C=\begin{pmatrix}0&1&-1\\-1&0&1\\1&-1&0\end{pmatrix}.
+\]
+\[
+x_v=e_{c_v}+\varepsilon_v,\quad
+\varepsilon_v\sim\mathcal N(0,\sigma^2I_6).
+\]
+\smallnote{$\rho=0$: случайные стрелки; $\rho=1$: цикл.\par $C$ фиксирована, $\sigma=1$.}
+\smallskip
+\head{При $\rho=1$}
+ROC-AUC: \textbf{\DirectedAUCMean} у Dir\par
+и \textbf{\ControlAUCMean} у SymWide.
+\end{column}
+\end{columns}
+\source{Пять запусков. Отрезки: выборочное SD. При изменении $\rho$ признаки и каркас фиксированы.\par $e_{c_v}$: индикатор роли в $\mathbb R^6$. Отдельные идентификаторы ролей не подаются модели.}
 \end{frame}
 
-\begin{frame}{Email-Eu-core: recovery and orientation rank models differently}
-\footnotesize \RealNodes\ vertices, \RealEdges\ loop-free edges, \RealDepartments\ department attributes. Five paired dyad splits.
-\par\smallskip
-\centering\includegraphics[width=\linewidth,height=4.6cm,keepaspectratio]{../paper/figures/real_results.pdf}\par
-\small Dir and SymWide have similar AP. DirUnion has the highest mean direction accuracy and lower AP.
-\par\smallskip
-\footnotesize Source: Stanford SNAP. AP uses balanced sampled pairs. Direction accuracy compares non-reciprocal edges with their absent reverses. Bars show mean and sample SD.
+\begin{frame}{Реальная сеть: связь и её направление}
+\small
+\smallnote{Email-Eu-core: \RealNodes\ вершин, \RealEdges\ рёбер без петель. Признаки: \RealDepartments\ подразделения. Пять разбиений.}
+\vspace{1mm}
+\centering\includegraphics[width=\textwidth,height=4.5cm,keepaspectratio]{../paper/figures/talk_real.pdf}\par
+\vspace{1mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.46\textwidth}
+\head{Восстановление связей}
+Dir и SymWide имеют близкую среднюю AP.
+\end{column}
+\begin{column}{.50\textwidth}
+\head{Ориентация}
+У DirUnion DA выше во всех пяти разбиениях, а AP ниже в четырёх из пяти.
+\end{column}
+\end{columns}
+\source{Источник графа: Stanford SNAP. Средние и выборочные SD. DA использует 718--761 невзаимное тестовое ребро на разбиение. AP рассчитана на равном числе положительных и отрицательных примеров.}
 \end{frame}
 
-\begin{frame}{Conclusions within the tested protocol}
-\begin{itemize}
-\item Strong cyclic orientation favors directed aggregation on the synthetic graph. Clean role features reduce the gain.
-\item On Email-Eu-core, Dir's paired AP change against SymWide is $\RealDeltaDirAP\pm\RealDeltaDirAPSD$ (sample SD).
-\item DirUnion changes AP by $\RealDeltaDirUnionAP$ and direction accuracy by $\RealDeltaDirUnionDirection$ against SymWide.
-\end{itemize}
-\vspace{.2cm}
-\small One real network and five splits limit generalization. Models train for at most 60 epochs. Dir, SymWide and DirUnion select checkpoints at epochs 59--60. Longer training and further directed datasets remain to be tested.
-\vfill
-\footnotesize Article, code, data and per-run measurements:\par
-\url{https://github.com/Zanmarella/link_prediction_diploma_thesis}
+\begin{frame}{Результаты работы и выводы}
+\begin{enumerate}
+\setlength\itemsep{7pt}
+\item \textbf{Построено контролируемое сравнение энкодеров.}\par
+Общая архитектура декодера, контроль числа параметров, парные выборки и группировка обеих ориентаций исключают часть смешивающих факторов.
+\item \textbf{Установлена точная связь DirUnion и Sym.}\par
+Общая нормировка и связывание весов дают послойное равенство моделей, включая взаимные рёбра.
+\item \textbf{Проверены условия полезности направления.}\par
+На синтетике эффект зависит от структуры и признаков. На Email-Eu-core ранжирование моделей по AP и DA различается.
+\end{enumerate}
+\vspace{3mm}
+{\color{Teal}\bfseries Вывод: качество учёта направления нужно оценивать отдельно\par
+от качества восстановления связей.}
+\source{Область выводов: выбранные энкодеры, один реальный граф, пять запусков на конфигурацию и фиксированный режим обучения. Код, измерения и формулы: github.com/Zanmarella/link\_prediction\_diploma\_thesis}
 \end{frame}
 
 \appendix
-\begin{frame}{Backup: evaluation and reproducibility}
-\small
-\begin{itemize}
-\item Assign unordered vertex pairs to 80/10/10 train/validation/test groups. Keep both orientations in the same group.
-\item Sample absent ordered pairs uniformly at a 1:1 positive/negative ratio. Share samples across models.
-\item Use training edges for message passing. During training, mask both orientations of every query in the current batch.
-\item Select checkpoints by validation AP. Evaluate the held-out test sample once per fitted model.
-\item Direction accuracy uses 718--761 non-reciprocal positive test dyads per real split. Ties count as $1/2$.
-\end{itemize}
-\vfill
-\footnotesize 100 original and 200 extended fits. Reference settings recur across grids.\par
-\texttt{python code/main.py -{}-build-pdfs}\par
-\texttt{python code/main.py -{}-rebuild-only -{}-build-pdfs}
+
+\begin{frame}{Дополнение: признаки и доступная структура}
+\centering\includegraphics[width=\textwidth,height=5.0cm,keepaspectratio]{../paper/figures/talk_sensitivity.pdf}\par
+\vspace{2mm}
+При точных ролевых признаках различия моделей уменьшаются.\par\smallskip
+При сохранении четверти обучающих пар AP всех моделей близка к 0,5.
+\source{Синтетика при $\rho=1$. Пять запусков на точку, отрезки: выборочное SD. В эксперименте с размером обучения валидационные и тестовые пары остаются фиксированными.}
 \end{frame}
 
-\begin{frame}{Backup: training and validation loss}
-\centering\includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{../paper/figures/real_learning_curves.pdf}\par
-\small Training BCE uses query-masked graphs. Validation BCE uses the full training graph, so their gap also reflects the difference in graph context.
-\par\medskip
-\footnotesize Five seeds at every displayed epoch. Checkpoint selection uses validation AP.
+\begin{frame}{Дополнение: BCE и длительность обучения}
+\small
+\centering\includegraphics[width=\textwidth,height=4.0cm,keepaspectratio]{../paper/figures/talk_learning.pdf}\par
+\vspace{1mm}
+\begin{itemize}
+\setlength\itemsep{3pt}
+\item Линии: средняя BCE по пяти запускам. Заливка: среднее $\pm$ выборочное SD.
+\item Обучающая BCE использует граф с маскированием запросов, валидационная — весь обучающий граф.
+\item Лучшие состояния Dir и SymWide: эпоха 60, у DirUnion: 59--60. Более длительное обучение требует отдельной проверки.
+\end{itemize}
+\source{Ограничение: не более 60 эпох на реальной сети, ранняя остановка после 12 эпох без улучшения AP. По одной разнице train/validation BCE нельзя заключать о переобучении.}
+\end{frame}
+
+\begin{frame}{Дополнение: все модели на Email-Eu-core}
+\small
+\renewcommand{\arraystretch}{1.35}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Модель & Параметры & ROC-AUC & AP & DA\\
+\midrule
+MLP & 4545 & $0.842\pm0.008$ & $0.833\pm0.007$ & $0.589\pm0.028$\\
+Sym & 6913 & $0.938\pm0.005$ & $0.928\pm0.006$ & $0.668\pm0.026$\\
+SymWide & 9297 & $0.941\pm0.013$ & $0.931\pm0.015$ & $0.661\pm0.026$\\
+Dir & 9281 & $0.942\pm0.006$ & $0.932\pm0.010$ & $0.702\pm0.008$\\
+DirUnion & 9281 & $0.924\pm0.029$ & $0.912\pm0.030$ & $0.782\pm0.035$\\
+\bottomrule
+\end{tabular}\par
+\vspace{5mm}
+\raggedright
+Adam, $\lambda=10^{-4}$. На реальной сети: шаг $0.005$, до 60 эпох.\par\smallskip
+На синтетике: шаг $0.01$, до 120 эпох. Подбор гиперпараметров не проводился.\par\smallskip
+Парная разность DirUnion $-$ SymWide:\par
+$\Delta\mathrm{AP}=\RealDeltaDirUnionAP\pm\RealDeltaDirUnionAPSD$,\quad
+$\Delta\mathrm{DA}=\RealDeltaDirUnionDirection\pm\RealDeltaDirUnionDirectionSD$.
+\source{Средние и выборочные SD пяти разбиений. Разброс парных разностей отличается от разброса метрик отдельных моделей. Повтор опорной конфигурации в разных сетках не увеличивает число независимых seed.}
+\end{frame}
+
+\begin{frame}{Дополнение: что измеряют AP, ROC-AUC и DA}
+\small
+\head{ROC-AUC: все положительные и отрицательные пары}
+\[
+\mathrm{AUC}=\frac1{|\mathcal P||\mathcal N|}\sum_{a\in\mathcal P}\sum_{b\in\mathcal N}
+\left[\ind\{s_a>s_b\}+\tfrac12\ind\{s_a=s_b\}\right].
+\]
+\head{AP: точность при разных уровнях полноты}
+\[
+\mathrm{AP}=\sum_{k=1}^{K}(R_k-R_{k-1})P_k.
+\]
+\smallnote{$P_k$ и $R_k$ — precision и recall при последовательных различных порогах, $R_0=0$.}
+\medskip
+\head{DA: два направления одной невзаимной связи}
+Каждый положительный пример сравнивается со своим отсутствующим обратным ребром.\par\smallskip
+Симметричный скоринг даёт $\mathrm{DA}=0.5$. Общая ROC-AUC использует все сочетания положительных и отрицательных примеров, поэтому эти показатели не совпадают.
+\source{Разделение задач существования и направления: DUPLEX, Ke et al., 2024, §4.2.1 и приложение G. Точный парный расчёт DA задан в статье и на слайде 6.}
 \end{frame}
 \end{document}
